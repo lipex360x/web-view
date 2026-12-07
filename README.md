@@ -150,6 +150,18 @@ web-view snap homepage --image --url-contains example.com
 web-view snap --image | head -1 | xargs open
 ```
 
+To capture one part of the page, add targets or a region. The PNG covers the box around every visible match (in the top frame), even below the fold; the YAML still covers the whole page:
+
+```bash
+web-view snap panel --image --selector '#panel' --padding 16          # element + 16 px
+web-view snap form --image --selector h2 --selector '[role=alert]'   # union of targets
+web-view snap save --image --role button --name Save --padding 8,24  # 8 px sides, 24 px top/bottom
+web-view snap top --image --region height=50%                        # top half of the window
+web-view snap row --image --selector '#panel' --region x=0,width=100%  # panel band, full width
+```
+
+`--region` keys are `x`, `y`, `width`, `height`, in CSS pixels or a percentage of the current viewport, measured from the visible top-left corner. Omitted keys stay loose: they follow the targets, or reach the viewport edge without targets. The clip is clamped to the document. A target with no visible match exits 1 without writing files.
+
 The slug is optional: `web-view snap` writes `NN-snap.aria.yaml`. Both modes use the next free index across existing capture files. Scripts that previously expected two paths must now pass `--image`. The library's `cdp.dual_snapshot` continues to produce both files.
 
 For a quick accessibility check without a saved artifact, use:
@@ -330,6 +342,8 @@ web-view stop     [--port PORT]   # omit --port when exactly one instance is run
 web-view snap     [slug]          # slug defaults to "snap"
                   [--port 9222] [--url-contains STR | --tab T] [--destination-dir DIR]
                   [--no-frames] [--image | --stdout] [--max-chars N]
+                  [--selector CSS]... [--role R --name N]... [--padding N|H,V]
+                  [--region x=,y=,width=,height=]  # crop options need --image
 web-view do       [--debug] <verb> # click | fill | check | press | hover | dblclick |
                                   # right-click | scroll-into-view | upload | drag
                   [--role R --name N | --selector CSS]
@@ -504,6 +518,12 @@ png_path, aria_path = cdp.dual_snapshot(page, "checkout", dest_dir=Path("./captu
 # captures/01-checkout.png  +  captures/01-checkout.aria.yaml
 
 cdp.screenshot(page, Path("./captures/full.png"), full_page=True)
+
+# clip to elements: document-relative boxes, measured without scrolling
+boxes = cdp.element_boxes(page, "#panel") + cdp.element_boxes(page, ("alert", "Saved"))
+metrics = cdp.page_metrics(page)   # viewport_width/height, scroll_x/y, document_width/height
+cdp.screenshot(page, Path("./captures/panel.png"), clip=boxes[0])
+cdp.dual_snapshot(page, "panel", dest_dir=Path("./captures"), clip=boxes[0])
 yaml_text = cdp.aria_snapshot(page, destination=Path("./captures/page.aria.yaml"))
 # same-origin iframes are inlined by default; pass include_frames=False to opt out
 top_only = cdp.aria_snapshot(page, include_frames=False)

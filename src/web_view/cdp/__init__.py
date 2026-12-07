@@ -35,6 +35,7 @@ PACKAGE LAYOUT
   _files        capture_download, upload
   _state        cookies, localStorage/sessionStorage, clipboard
   _snapshots    screenshot, ARIA snapshot, dual_snapshot, inspect_element
+  _regions      page_metrics, element_boxes (clip boxes for screenshots)
   _console      console.* event capture
   _network      request/response capture, dump to JSON
   _shared       cross-module helpers (locator + wait, localhost JSON probe,
@@ -116,6 +117,7 @@ from ._network import (
     dump_network,
     network_recorder,
 )
+from ._regions import element_boxes, page_metrics
 from ._snapshots import (
     aria_snapshot,
     dual_snapshot,
@@ -159,6 +161,7 @@ __all__ = [
     "drag",
     "dual_snapshot",
     "dump_network",
+    "element_boxes",
     "evaluate",
     "fill",
     "find_page",
@@ -174,6 +177,7 @@ __all__ = [
     "network_recorder",
     "next_index",
     "open_tab",
+    "page_metrics",
     "pages_info",
     "press",
     "read_clipboard",

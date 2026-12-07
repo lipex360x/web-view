@@ -17,10 +17,24 @@ from ._shared import locator_by_role, same_origin
 CROSS_ORIGIN_NOTE = "- iframe (cross-origin, not captured)"
 
 
-def screenshot(page: Any, destination: Path, *, full_page: bool = True) -> Path:
-    """Save a PNG screenshot of `page` to `destination`. Returns `destination`."""
+def screenshot(
+    page: Any,
+    destination: Path,
+    *,
+    full_page: bool = True,
+    clip: dict[str, float] | None = None,
+) -> Path:
+    """Save a PNG screenshot of `page` to `destination`. Returns `destination`.
+
+    `clip` (`x`, `y`, `width`, `height` in CSS pixels) limits the image to one
+    region. With `full_page` the region is relative to the document, so it can
+    lie outside the viewport; see `page_metrics` and `element_boxes`.
+    """
     destination.parent.mkdir(parents=True, exist_ok=True)
-    page.screenshot(path=str(destination), full_page=full_page)
+    options: dict[str, Any] = {"path": str(destination), "full_page": full_page}
+    if clip is not None:
+        options["clip"] = clip
+    page.screenshot(**options)
     return destination
 
 
@@ -118,6 +132,7 @@ def dual_snapshot(
     dest_dir: Path,
     index: int | None = None,
     include_frames: bool = True,
+    clip: dict[str, float] | None = None,
 ) -> tuple[Path, Path]:
     """Canonical snapshot: save NN-<slug>.png + NN-<slug>.aria.yaml.
 
@@ -126,7 +141,9 @@ def dual_snapshot(
     of "where we were", suitable for human review, selector authoring, and
     regression diffing.
 
-    Returns (png_path, aria_path). `index` auto-assigned if None.
+    Returns (png_path, aria_path). `index` auto-assigned if None. `clip`
+    limits the PNG to one document region (see `screenshot`); the ARIA YAML
+    always covers the whole page.
     """
     safe_slug = re.sub(r"[^a-z0-9-]+", "-", slug.lower()).strip("-")
     if not safe_slug:
@@ -134,7 +151,7 @@ def dual_snapshot(
     resolved_index = next_index(dest_dir) if index is None else index
     png_path = dest_dir / f"{resolved_index:02d}-{safe_slug}.png"
     aria_path = dest_dir / f"{resolved_index:02d}-{safe_slug}.aria.yaml"
-    screenshot(page, png_path)
+    screenshot(page, png_path, clip=clip)
     aria_snapshot(page, aria_path, include_frames=include_frames)
     return png_path, aria_path
 
