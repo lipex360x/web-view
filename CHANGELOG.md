@@ -22,6 +22,15 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Added
 
+- `snap --image` can limit the PNG to elements or a window region. `--selector`
+  (repeatable) and `--role` + `--name` pairs capture the box that covers every
+  visible match, including targets below the fold, with optional `--padding N`
+  or `--padding horizontal,vertical`. `--region x=..,y=..,width=..,height=..`
+  reads the viewport size and accepts pixels or percentages; omitted keys stay
+  loose, and with targets each key replaces only that edge. A missing target
+  exits 1 with a concise error. The library adds `cdp.page_metrics`,
+  `cdp.element_boxes`, and a `clip` option on `cdp.screenshot` and
+  `cdp.dual_snapshot`.
 - `web-view perf` measures one navigation or reload and reports navigation timings,
   resource durations, and observed LCP and CLS through the load event. It can
   also export a Chrome DevTools trace. A navigation timeout stops loading the
