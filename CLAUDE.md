@@ -217,8 +217,13 @@ Skip Phase A. Go straight to Phase B below.
 ### Post-merge ritual (every PR that merges to main)
 
 ```
-① uv tool upgrade web-view              ← refresh the local CLI
-  ▸ ALWAYS run this. Verify with: web-view -h
+① refresh local installs                ← Claude does this, unprompted
+  uv tool upgrade web-view                       # local CLI
+  web-view install skill --agent claude --force  # installed skill
+  ▸ ALWAYS run both. Verify with: web-view --version, and check that
+    ~/.claude/skills/web-view/SKILL.md names the new version.
+  ▸ The installed skill is a copy, not a link. --force keeps a .bak.
+  ▸ Do not leave these commands to the user as a to-do.
 
 ② tag IF qualifying (semver — see "Tag versioning")
   git tag -a vX.Y.Z -m "..."
