@@ -6,9 +6,18 @@ import argparse
 import re
 import sys
 from pathlib import Path
+from typing import Any
 
 from .. import cdp
 from ._shared import resolve_single_port, resolve_target_tab
+from ._snap_region import (
+    CaptureError,
+    Target,
+    capture_targets,
+    parse_padding,
+    parse_region,
+    resolve_clip,
+)
 
 _DEFAULT_MAX_CHARS = 16000
 
@@ -32,9 +41,49 @@ def _print_snapshot(snapshot: str, limit: int) -> None:
     print(snapshot)
 
 
-def handle(arguments: argparse.Namespace) -> int:
+def _save_capture(
+    page: Any, arguments: argparse.Namespace, safe_slug: str, targets: list[Target]
+) -> int:
+    destination_dir = Path(arguments.destination_dir).expanduser().resolve()
+    if not arguments.image:
+        destination_dir.mkdir(parents=True, exist_ok=True)
+        index = cdp.next_index(destination_dir)
+        aria_path = destination_dir / f"{index:02d}-{safe_slug}.aria.yaml"
+        cdp.aria_snapshot(page, aria_path, include_frames=arguments.include_frames)
+        print(str(aria_path.resolve()))
+        return 0
+    try:
+        clip = resolve_clip(page, arguments, targets)
+    except CaptureError as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 1
+    destination_dir.mkdir(parents=True, exist_ok=True)
+    image_path, aria_path = cdp.dual_snapshot(
+        page,
+        safe_slug,
+        dest_dir=destination_dir,
+        include_frames=arguments.include_frames,
+        clip=clip,
+    )
+    print(str(image_path.resolve()))
+    print(str(aria_path.resolve()))
+    return 0
+
+
+def _validated_targets(arguments: argparse.Namespace) -> list[Target] | None:
     if arguments.max_chars is not None and not arguments.stdout:
         print("error: --max-chars requires --stdout", file=sys.stderr)
+        return None
+    try:
+        return capture_targets(arguments)
+    except CaptureError as error:
+        print(f"error: {error}", file=sys.stderr)
+        return None
+
+
+def handle(arguments: argparse.Namespace) -> int:
+    targets = _validated_targets(arguments)
+    if targets is None:
         return 1
     target_port = resolve_single_port(arguments.port)
     if target_port is None:
@@ -59,22 +108,7 @@ def handle(arguments: argparse.Namespace) -> int:
             limit = arguments.max_chars if arguments.max_chars is not None else _DEFAULT_MAX_CHARS
             _print_snapshot(snapshot, limit)
             return 0
-        destination_dir = Path(arguments.destination_dir).expanduser().resolve()
-        destination_dir.mkdir(parents=True, exist_ok=True)
-        if arguments.image:
-            image_path, aria_path = cdp.dual_snapshot(
-                page,
-                safe_slug,
-                dest_dir=destination_dir,
-                include_frames=arguments.include_frames,
-            )
-            print(str(image_path.resolve()))
-        else:
-            index = cdp.next_index(destination_dir)
-            aria_path = destination_dir / f"{index:02d}-{safe_slug}.aria.yaml"
-            cdp.aria_snapshot(page, aria_path, include_frames=arguments.include_frames)
-    print(str(aria_path.resolve()))
-    return 0
+        return _save_capture(page, arguments, safe_slug, targets)
 
 
 EPILOG = """\
@@ -87,12 +121,31 @@ Examples:
   web-view snap homepage --destination-dir ./captures
   web-view snap --no-frames                  # top frame only (skip iframes)
   web-view snap --port 9333                  # explicit port
+  web-view snap panel --image --selector '#panel' --padding 16
+  web-view snap notice --image --selector h2 --selector '[role=alert]'
+  web-view snap alert --image --role alert --name 'Something needs attention.'
+  web-view snap top --image --region height=50%
+  web-view snap row --image --selector '#panel' --region x=0,width=100%
 
 Iframe recursion:
   By default the ARIA YAML inlines the tree of every same-origin child
   frame under its `- iframe` node, labelled with the frame URL. Cross-origin
   frames are annotated `- iframe (cross-origin, not captured)`. Pass
   `--no-frames` for the legacy top-frame-only snapshot.
+
+Element and region capture (needs --image):
+  --selector (CSS, repeatable) and --role + --name (exact, repeatable in
+  pairs) limit the PNG to the box that covers every visible match in the
+  top frame, plus --padding (N or horizontal,vertical pixels). Targets
+  outside the viewport are captured without scrolling. A target with no
+  visible match exits 1 without writing files.
+  --region x=..,y=..,width=..,height=.. reads the viewport (window) size:
+  values are CSS pixels or a percentage of the viewport width (x, width) or
+  height (y, height), measured from the visible top-left corner. Omitted
+  keys stay loose: they follow the targets, or reach the viewport edge
+  when there are no targets. With targets, each key replaces only that
+  edge. The clip is clamped to the document. The ARIA YAML always covers
+  the whole page.
 
 Port selection (same rule as `web-view stop` / `web-view navigate`):
   `--port` is optional when exactly one CDP Chrome is running. With zero
@@ -159,10 +212,37 @@ def register(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) ->
     output_mode.add_argument(
         "--image",
         action="store_true",
-        help="also save a PNG screenshot (default: ARIA YAML only)",
+        help="also save a PNG screenshot of the full page or of a target/region",
     )
     output_mode.add_argument(
         "--stdout", action="store_true", help="print bounded YAML directly without creating files"
+    )
+    parser.add_argument(
+        "--selector",
+        action="append",
+        help="CSS selector to capture with --image (repeatable; all matches are covered)",
+    )
+    parser.add_argument(
+        "--role",
+        action="append",
+        help="ARIA role to capture with --image (repeatable; pairs with --name)",
+    )
+    parser.add_argument(
+        "--name",
+        action="append",
+        help="exact accessible name for the --role at the same position",
+    )
+    parser.add_argument(
+        "--padding",
+        type=parse_padding,
+        default=None,
+        help="pixels around the targets: N or horizontal,vertical",
+    )
+    parser.add_argument(
+        "--region",
+        type=parse_region,
+        default=None,
+        help="viewport-relative clip: x=,y=,width=,height= in px or %% (omitted keys stay loose)",
     )
     parser.add_argument(
         "--max-chars",
