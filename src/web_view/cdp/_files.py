@@ -48,6 +48,16 @@ def upload(
     locator.set_input_files([str(path) for path in raw_paths])
 
 
+def fetch_resource(context: Any, source_url: str) -> tuple[int, bytes]:
+    """Fetch a URL using the browser context and return its status and body.
+
+    Cookies and redirects follow the behavior of `context.request.get`. HTTP
+    error statuses are returned with their bodies; no files are written.
+    """
+    response = context.request.get(source_url)
+    return response.status, response.body()
+
+
 def download_resource(context: Any, source_url: str, destination: Path) -> dict[str, Any]:
     """Fetch `source_url` through the browser context and save it to `destination`.
 
@@ -56,8 +66,7 @@ def download_resource(context: Any, source_url: str, destination: Path) -> dict[
     response body to `destination` and returns `{"status", "bytes"}`. The caller
     decides what a non-2xx status means.
     """
-    response = context.request.get(source_url)
-    body = response.body()
+    status, body = fetch_resource(context, source_url)
     destination.parent.mkdir(parents=True, exist_ok=True)
     destination.write_bytes(body)
-    return {"status": response.status, "bytes": len(body)}
+    return {"status": status, "bytes": len(body)}

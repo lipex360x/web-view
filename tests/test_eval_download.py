@@ -43,10 +43,27 @@ def _fake_context(status: int, body: bytes, urls: list[str]) -> SimpleNamespace:
     return SimpleNamespace(request=SimpleNamespace(get=get))
 
 
+@pytest.mark.parametrize("status,body", [(200, b"binary\x00data"), (404, b"not found")])
+def test_fetch_resource_returns_response_without_writing(
+    status: int, body: bytes, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    sentinel = tmp_path / "existing"
+    sentinel.write_bytes(b"unchanged")
+    urls: list[str] = []
+    context = _fake_context(status, body, urls)
+
+    assert cdp.fetch_resource(context, "https://host/resource") == (status, body)
+    assert urls == ["https://host/resource"]
+    assert list(tmp_path.iterdir()) == [sentinel]
+    assert sentinel.read_bytes() == b"unchanged"
+    assert "fetch_resource" in cdp.__all__
+
+
 def test_download_resource_writes_body_and_reports(tmp_path: Path) -> None:
     urls: list[str] = []
     context = _fake_context(200, b"video-bytes", urls)
-    destination = tmp_path / "clip.mp4"
+    destination = tmp_path / "nested" / "clip.mp4"
     result = cdp.download_resource(context, "https://host/clip.mp4", destination)
     assert urls == ["https://host/clip.mp4"]
     assert destination.read_bytes() == b"video-bytes"
@@ -57,6 +74,7 @@ def test_download_resource_reports_non_2xx_status(tmp_path: Path) -> None:
     context = _fake_context(404, b"not found", [])
     result = cdp.download_resource(context, "https://host/missing", tmp_path / "x")
     assert result["status"] == 404
+    assert (tmp_path / "x").read_bytes() == b"not found"
 
 
 def test_evaluate_and_download_resource_exported() -> None:

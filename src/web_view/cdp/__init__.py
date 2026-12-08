@@ -32,7 +32,7 @@ PACKAGE LAYOUT
   _connection   open a CDP session, enumerate tabs, find/open/close tabs
   _navigation   goto, wait_for_url, back/forward/reload
   _interaction  click, fill, hover, drag, keyboard, scroll
-  _files        capture_download, upload
+  _files        capture_download, download_resource, fetch_resource, upload
   _state        cookies, localStorage/sessionStorage, clipboard
   _snapshots    screenshot, ARIA snapshot, dual_snapshot, inspect_element
   _regions      page_metrics, element_boxes (clip boxes for screenshots)
@@ -88,7 +88,7 @@ from ._connection import (
 )
 from ._console import ConsoleEvent, ConsoleRecorder, console_recorder
 from ._evaluate import evaluate
-from ._files import capture_download, download_resource, upload
+from ._files import capture_download, download_resource, fetch_resource, upload
 from ._interaction import (
     check,
     click,
@@ -158,6 +158,7 @@ __all__ = [
     "console_recorder",
     "dblclick",
     "download_resource",
+    "fetch_resource",
     "drag",
     "dual_snapshot",
     "dump_network",
