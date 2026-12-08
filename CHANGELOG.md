@@ -18,6 +18,7 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Development
 
+- Consolidate project instructions for coding agents in `AGENTS.md`.
 - Align the quality gate with the configured 100-character line length, complete type annotations, and share tab connection/error handling across CLI actions.
 
 ### Added

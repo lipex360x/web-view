@@ -1,14 +1,64 @@
 # Web-view working agreement
 
 Communicate with the user in Portuguese. Write repository documentation, issue
-content, and pull request text in clear, natural English. Read `CLAUDE.md` for
-the project conventions and apply the `dev-quality` skill before writing code.
+content, and pull request text in clear, natural English. Apply the `dev-quality` skill before writing code.
 The user's instructions take precedence when a convention conflicts with them.
+
+## Project and development conventions
+
+`web-view` drives real Chrome through CDP using Playwright's sync API. It
+provides the `web_view.cdp` Python library and a `web-view` CLI. Public library
+API is defined by `web_view.cdp.__all__`; underscore-prefixed modules are
+internal. Python 3.11 or newer is supported. Use `uv` for package management.
+
+- Library modules live in `src/web_view/cdp/`, grouped by lifecycle,
+  connection, navigation, interaction, files, state, snapshots, console,
+  network, evaluation, window management, and capture regions.
+- CLI commands live in `src/web_view/cli/`, including the `do` and `tab`
+  subpackages. The bundled skill lives in `src/web_view/skill/`. Tests live in
+  `tests/`, with shared fixtures in `tests/conftest.py`; ADRs live in
+  `docs/adr/`.
+- Wait for state changes instead of fixed delays. Timeouts are upper bounds.
+  Select CDP pages using `cdp.find_page`, never `context.pages[0]`, because
+  Chrome exposes auxiliary targets.
+- Capture UI states as paired PNG and ARIA YAML snapshots with
+  `cdp.dual_snapshot` when saving both forms. Public helpers take the Playwright
+  `Page` or `BrowserContext` as their first positional argument.
+- Use test-driven development for features and fixes: first write and run a test
+  that fails for the expected reason, then implement the minimum change, run
+  the quality gate, and refactor only where useful. Keep commits grouped by
+  concern when the user has authorized them.
+- The `dev-quality` skill is the source of truth for naming, source comments,
+  size limits, formatting, and testing. Do not bypass hooks or suppress lint
+  findings instead of fixing them.
+
+Run the quality gate before handing off changes:
+
+```bash
+uv run --extra dev pytest tests/ -q
+uv run --extra dev ruff check src/ tests/
+uv run --extra dev ruff format --check src/ tests/
+uv run --extra dev pre-commit run --all-files
+uv run web-view --help
+```
+
+The pre-commit configuration pins the `dev-quality` `check-all` hook. Use
+`uv run --extra dev ruff format src/ tests/` to apply formatting when needed.
 
 ## Issue workflow
 
 - Work on one issue at a time. Use a separate branch or worktree based on the
   current `main` and preserve existing work.
+- Name branches `<type>/<slug>-<issue-number>` using `feat`, `fix`, `chore`,
+  or `design`. Use `Refs #N` for partial or design-only PRs and `Closes #N`
+  for complete implementations. Keep PR titles in `<type>: <subject>` form.
+- For a `needs-design` issue, document the decision, alternatives, and
+  acceptance criteria in an ADR before implementation. The design PR references
+  the issue; after it is merged, update the issue's criteria and label before
+  implementation. Ready `bug`, `enhancement`, and documentation issues can
+  proceed directly to implementation.
+- Track work on GitHub Project 16 using its Backlog, Design, In progress, and
+  Done statuses. Use existing repository labels; verify them before use.
 - When a task ends, remove any worktrees created for it and clean up their Git
   registrations. First verify that they are no longer in use and preserve any
   uncommitted or otherwise unrecorded work. Keep branches when needed; do not
@@ -16,6 +66,9 @@ The user's instructions take precedence when a convention conflicts with them.
 - Keep commits small and grouped by concern. Only create a commit when the user
   has authorized committing the current work; do not infer authorization from
   the preference for granular commits alone.
+- Do not force-push, run `git reset --hard`, delete another person's branch,
+  or rewrite shared commits without user authorization. Do not close an issue
+  outside its normal PR-merge closure without user authorization.
 - Open a pull request for the user to review and show it in the user's existing
   work-profile Chrome window through CDP. Do not merge it automatically. Wait
   for the user to merge or explicitly request a merge.
@@ -134,7 +187,7 @@ while maintaining quality.
   user confirms the PR was merged into `main`. Verify the merge and update from
   the merged `main`, then verify both installed versions and preserve the
   configured skill source and symlink. Do not publish a release or tag without
-  approval.
+  approval. Tick only acceptance criteria actually completed after the PR merges.
 
 ## Public repository and private context
 
