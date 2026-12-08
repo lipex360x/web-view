@@ -175,19 +175,40 @@ while maintaining quality.
 
 ## Version and documentation
 
-- Follow semantic versioning: increase the patch component for corrections and
-  the minor component for backward-compatible public functionality, subject to
-  the user's specific instructions. Increment the patch version for subsequent
-  fixes to a version already installed for review, even while its PR is open.
+- Follow Semantic Versioning: patch for fixes without public surface changes,
+  minor for backward-compatible features, and major for breaking changes.
+  While the version is `0.y.z`, bump the minor version for breaking changes and
+  mark them as breaking in the changelog.
+- Do not bump the version for changes that do not affect the installed package,
+  such as documentation outside the bundled skill, `AGENTS.md`, tests, or CI.
+- Make one version bump per pull request. Use pre-release versions such as
+  `0.17.0-rc.1` and `0.17.0-rc.2` for review builds; do not tag them. Set the
+  final version in the PR before it merges.
 - Review and update the version, `CHANGELOG.md`, README, bundled skill, and
   relevant CLI help whenever the change affects them. Keep examples aligned with
-  actual behavior and record corrections in the changelog.
+  actual behavior. Keep only unreleased changes under `## [Unreleased]` and give
+  each release its own `## [X.Y.Z] - YYYY-MM-DD` section.
 - Test changes from an open PR with an isolated CLI and skill installation. The
   coordinating agent updates the user's default CLI and skill only after the
   user confirms the PR was merged into `main`. Verify the merge and update from
   the merged `main`, then verify both installed versions and preserve the
-  configured skill source and symlink. Do not publish a release or tag without
-  approval. Tick only acceptance criteria actually completed after the PR merges.
+  configured skill source and symlink. Tick only acceptance criteria actually
+  completed after the PR merges.
+- After every merge that bumps the version, release that version without a
+  separate approval step. Create an annotated tag on the merge commit and use
+  its changelog section for the release notes:
+
+  ```bash
+  git checkout main && git pull
+  git tag -a vX.Y.Z -m "vX.Y.Z: <one-line summary>"
+  git push origin vX.Y.Z
+  gh release create vX.Y.Z --verify-tag --title "vX.Y.Z: <one-line summary>" \
+    --notes-file <version-changelog-section-file>
+  ```
+
+  Never move, delete, or reuse a published tag or version. Correct a mistake in
+  a new patch version.
+
 
 ## Public repository and private context
 

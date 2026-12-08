@@ -4,22 +4,12 @@ All notable changes to this project will be documented in this file. The format 
 
 ## [Unreleased]
 
-### Fixed
-
-- Action timeouts now return a concise error with the target and context instead
-  of a traceback. Use `web-view do --debug <verb> ...` for full details.
-- Element action help now describes unique tab selection and timeout debugging.
-- The skill and action help clarify CSS selector syntax for hidden elements.
-
-### Changed
-
-- `web-view tab switch` accepts `unique:<substring>` and rejects ambiguous matches.
-- `web-view snap` now generates only ARIA YAML by default. Pass `--image` to retain PNG + YAML output and the previous PNG-first stdout order. Both modes share capture numbering; `cdp.dual_snapshot` is unchanged.
-
 ### Development
 
 - Consolidate project instructions for coding agents in `AGENTS.md`.
-- Align the quality gate with the configured 100-character line length, complete type annotations, and share tab connection/error handling across CLI actions.
+- Document the release policy and reconstruct historical release notes.
+
+## [0.16.0] - 2026-12-07
 
 ### Added
 
@@ -32,12 +22,29 @@ All notable changes to this project will be documented in this file. The format 
   exits 1 with a concise error. The library adds `cdp.page_metrics`,
   `cdp.element_boxes`, and a `clip` option on `cdp.screenshot` and
   `cdp.dual_snapshot`.
+
+## [0.15.0] - 2026-11-25
+
+### Added
+
 - `web-view perf` measures one navigation or reload and reports navigation timings,
   resource durations, and observed LCP and CLS through the load event. It can
   also export a Chrome DevTools trace. A navigation timeout stops loading the
   selected tab before the command removes its instrumentation.
+
+## [0.14.0] - 2026-11-24
+
+### Added
+
 - `snap --stdout` prints a bounded accessibility snapshot without saving a file;
   `--max-chars` changes the limit or explicitly requests the complete tree.
+
+## [0.13.1] - 2026-11-24
+
+Version 0.13.0 was never merged into `main`.
+
+### Added
+
 - `inspect --visibility` reports bounded visibility evidence for matching DOM
   elements, including hidden elements and relevant ancestor styles.
 - The bundled skill asks agents to identify reusable tool gaps and suggest
@@ -46,14 +53,62 @@ All notable changes to this project will be documented in this file. The format 
   including when the user's primary task succeeds.
 - Clarified when an existing inspection is sufficient and when to request a
   timeout traceback, and documented navigation's available timeout options.
+
+### Fixed
+
+- Action timeouts now return a concise error with the target and context instead
+  of a traceback. Use `web-view do --debug <verb> ...` for full details.
+- Element action help now describes unique tab selection and timeout debugging.
+- The skill and action help clarify CSS selector syntax for hidden elements.
+
+## [0.12.1] - 2026-11-24
+
+Version 0.12.0 was never merged into `main`.
+
+### Added
+
 - `web-view wait` waits for a URL substring or a visible/hidden element or text
   in the selected tab, with a configurable timeout.
+
+### Changed
+
+- `web-view tab switch` accepts `unique:<substring>` and rejects ambiguous matches.
+
+## [0.11.0] - 2026-11-24
+
+### Added
+
 - `web-view state` reports a selected page's URL, title and document readiness;
   `--text-limit` optionally includes a bounded visible text excerpt.
+
+## [0.10.0] - 2026-11-21
+
+### Added
+
+- `web-view inspect` reports focused text, links and field metadata as JSON for
+  a selected page region, with optional frame and tab selection.
+
+## [0.9.0] - 2026-11-19
+
+### Added
+
 - `eval --argument` passes a JSON value to a JavaScript function expression;
   `cdp.evaluate` accepts the same optional argument.
 - `unique:<substring>` tab selectors reject ambiguous URL matches. `snap --tab`
   accepts the same selectors as other tab-aware commands.
+
+## [0.8.0] - 2026-11-12
+
+### Changed
+
+- `web-view snap` now generates only ARIA YAML by default. Pass `--image` to retain PNG + YAML output and the previous PNG-first stdout order. Both modes share capture numbering; `cdp.dual_snapshot` is unchanged.
+
+### Development
+
+- Align the quality gate with the configured 100-character line length, complete type annotations, and share tab connection/error handling across CLI actions.
+
+### Added
+
 - A bundled `web-view` agent skill for guided CDP browsing and YAML-first page inspection.
 - `web-view install skill` with Codex/Claude selection, local/global scope, explicit destination, and backup-preserving `--force` updates.
 
