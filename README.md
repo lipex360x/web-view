@@ -720,7 +720,7 @@ uv run pytest
 - **Releases & changelog:** <https://github.com/lipex360x/web-view/releases>
 - **Design decisions (ADRs):** [`docs/adr/`](docs/adr/) — start with [`0001-cli-interaction.md`](docs/adr/0001-cli-interaction.md) (records the `web-view do <verb>` family design).
 - **Issue tracker:** <https://github.com/lipex360x/web-view/issues>
-- **AI contributor guide:** [`CLAUDE.md`](CLAUDE.md) — the executable spec a fresh AI session should read before touching the repo.
+- **AI contributor guide:** [`AGENTS.md`](AGENTS.md) — project conventions for coding agents.
 
 <div align="right"><a href="#contents">↑ Back to top</a></div>
 
