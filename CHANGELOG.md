@@ -9,6 +9,13 @@ All notable changes to this project will be documented in this file. The format 
 - Consolidate project instructions for coding agents in `AGENTS.md`.
 - Document the release policy and reconstruct historical release notes.
 
+## [0.17.0] - 2026-12-08
+
+### Added
+
+- `cdp.fetch_resource` returns the HTTP status and body bytes through a browser
+  context without writing a file, including for non-2xx responses.
+
 ## [0.16.1] - 2026-12-08
 
 ### Fixed

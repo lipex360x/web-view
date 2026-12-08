@@ -494,7 +494,14 @@ cdp.upload(page, "button", "Choose file", ["/path/to/file.pdf"])
 # fetch a resource through the browser context (reuses the session cookies)
 report = cdp.download_resource(context, "https://host/report.pdf", Path("./report.pdf"))
 # {"status": 200, "bytes": 51234}
+
+# inspect the status and bytes before deciding whether to save them
+status, body = cdp.fetch_resource(context, "https://host/report.pdf")
 ```
+
+`fetch_resource` returns `(status, body)` without writing a file, including for
+non-2xx responses. Like `download_resource`, it uses the browser context's
+cookies and follows redirects. Both functions load the complete body into memory.
 
 ### Cookies + storage + clipboard
 
