@@ -9,6 +9,12 @@ All notable changes to this project will be documented in this file. The format 
 - Consolidate project instructions for coding agents in `AGENTS.md`.
 - Document the release policy and reconstruct historical release notes.
 
+## [0.16.1] - 2026-12-08
+
+### Fixed
+
+- Include the `py.typed` marker so type checkers can use the library's annotations.
+
 ## [0.16.0] - 2026-12-07
 
 ### Added
