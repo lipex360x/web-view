@@ -35,16 +35,23 @@ Common options:
   --port <N>      optional when exactly one CDP Chrome is running
   --tab <T>       index (0-based, negatives allowed) or URL substring
   --frame <F>     index (0 is the top frame), URL substring, or 'auto'
-  --timeout <s>   upper bound in seconds (default 15; ignored by scroll-into-view)
+  --timeout <s>   seconds to wait for the element (default 15). `press` has no
+                  timeout. scroll-into-view, and fill and upload with
+                  --selector, ignore it and wait up to 30 seconds. With
+                  --role/--name, the action on a visible element that is
+                  not ready, such as a disabled button, can take 30
+                  seconds more.
   --quiet / -q    suppress the success ack on stdout
   --viewport <width>x<height>
                   page size in CSS pixels for this command only (e.g. 360x740)
   --debug         show the full timeout traceback (before the verb)
 
 Frame targeting (all verbs except `press`):
-  --frame auto    search the top frame and every same-origin frame, first
-                  hit wins. This is the default, so an in-frame element is
-                  found without naming the frame.
+  --frame auto    search the top frame, then its child frames; first hit
+                  wins. This is the default, so an in-frame element is
+                  found without naming the frame. The hit can be in a
+                  cross-origin frame; pass --frame 0 to stay in the top
+                  frame. An iframe from another site may not be found.
   --frame 1       index into the page's frame list (0 is the top frame)
   --frame lms     first frame whose URL contains 'lms'
 

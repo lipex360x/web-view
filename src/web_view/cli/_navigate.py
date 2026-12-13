@@ -39,7 +39,7 @@ Port selection (same rule as `web-view stop`):
   or 2+ running instances, the command exits with the candidate ports.
 
 Tab selection:
-  (default)             first non-helper tab
+  (default)             first tab
   --tab N               by index (0-based; negatives count from the end)
   --tab <substring>     by URL substring (first match wins)
   --new-tab             open the URL in a fresh tab

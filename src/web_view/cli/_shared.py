@@ -22,7 +22,7 @@ def resolve_target_tab(context: Any, selector: str | None) -> Any:
     """Pick the tab a tab-bound command should target.
 
     Selector forms (matching `web-view navigate --tab`):
-      - `None` (default)   → first non-helper tab, falling back to `pages[0]`
+      - `None` (default)   → first tab
       - integer string     → 0-based index (negatives count from the end)
       - `unique:<text>`    → require exactly one URL substring match
       - any other string   → URL substring; first match wins

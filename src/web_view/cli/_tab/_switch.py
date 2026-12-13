@@ -54,12 +54,12 @@ def handle(arguments: argparse.Namespace) -> int:
 
 EPILOG = """\
 Examples:
-  web-view tab switch                                # focus first non-helper tab
+  web-view tab switch                                # focus first tab
   web-view tab switch --tab 1                        # focus tab at index 1
   web-view tab switch --tab classmark               # focus by URL substring
   web-view tab switch --tab 0 --port 9333 --quiet
 
-Tab selection (defaults to the first non-helper tab when omitted):
+Tab selection (defaults to the first tab when omitted):
   --tab N             by index (0-based; negatives count from the end)
   --tab <substring>   by URL substring (first match wins)
   --tab unique:<substring>   require exactly one URL match
@@ -69,7 +69,7 @@ Tab selection (defaults to the first non-helper tab when omitted):
 def register(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     parser = subparsers.add_parser(
         "switch",
-        help="bring a tab to the front (defaults to the first non-helper tab)",
+        help="bring a tab to the front (defaults to the first tab)",
         epilog=EPILOG,
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )

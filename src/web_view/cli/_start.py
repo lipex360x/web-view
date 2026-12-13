@@ -60,7 +60,7 @@ Examples:
   web-view start --headless --url https://example.com
   web-view start --window-size 1280x720
 
-The first tab loads `about:blank` unless `--url` is given. Chrome runs
+The first tab shows the New Tab page unless `--url` is given. Chrome runs
 detached and keeps running after this command exits — stop it with
 `web-view stop`. `--window-size` accepts `WxH` (default 1920x1080). Use
 `web-view resize` to change the window size of a running instance.

@@ -7,7 +7,7 @@
 > Project-agnostic toolkit for driving Chrome via the Chrome DevTools Protocol on top of Playwright's sync API. Wait on state, never on time.
 
 > [!IMPORTANT]
-> **Wait on state changes, never on time.** No `wait_for_timeout`, no `time.sleep`. `timeout_s=N` is always an upper bound — the call returns the instant the state changes.
+> **Wait on state changes, never on time.** No `wait_for_timeout`, no `time.sleep`. `timeout_s=N` is an upper bound, not a delay: the call returns the instant the state changes.
 
 ## Contents
 
@@ -55,11 +55,7 @@ You also need the system Chrome (the CDP launcher talks to your real Chrome, not
 - **Linux**: `apt install google-chrome-stable` / `dnf install google-chrome` / etc.
 - **Windows**: <https://www.google.com/chrome/>
 
-And the Playwright Python binding (the library itself uses it internally):
-
-```bash
-uv tool install --with playwright git+https://github.com/lipex360x/web-view
-```
+The Playwright Python package is a dependency and is installed with `web-view`. Its bundled browsers are not needed.
 
 ### As a library inside another project
 
@@ -297,7 +293,7 @@ web-view snap example --url-contains example.com
 web-view tab close --tab example.com         # close it again when done
 ```
 
-`tab close` requires `--tab` on purpose (closing is destructive). `tab switch [--tab <index|substring>]` brings a background tab to the front; with no `--tab` it focuses the first non-helper tab.
+`tab close` requires `--tab` on purpose (closing is destructive). `tab switch [--tab <index|substring>]` brings a background tab to the front; with no `--tab` it focuses the first tab.
 
 Use `--tab unique:<URL-substring>` when the target must be unambiguous. If more
 than one tab matches, the command reports the matching indices and stops. The
@@ -308,6 +304,7 @@ the first match for compatibility.
 ### 6. Drive it from Python
 
 ```python
+from pathlib import Path
 from web_view import cdp
 
 with cdp.connect(port=9222) as (browser, context):
@@ -318,7 +315,7 @@ with cdp.connect(port=9222) as (browser, context):
     cdp.press(page, "Enter")
 
     cdp.wait_for_url(page, lambda url: "/results" in url, timeout_s=10)
-    cdp.dual_snapshot(page, "search-results", dest_dir="./captures")
+    cdp.dual_snapshot(page, "search-results", dest_dir=Path("./captures"))
 ```
 
 ### 7. Stop the Chrome you started
@@ -382,7 +379,7 @@ web-view tab      <verb>          # new | close | switch
                   new    [--url URL]               # opens about:blank by default
                   close  --tab <index|substring>   # --tab required (destructive)
                   switch [--tab <index|substring|unique:substring>]
-                                                   # defaults to first non-helper tab
+                                                   # defaults to the first tab
                   [--port P] [--quiet]
 web-view inspect  [--selector CSS] [--text] [--links] [--fields] [--visibility] [--limit N]
                   [--frame F] [--tab T] [--port P] # JSON to stdout
@@ -395,14 +392,17 @@ web-view wait     (--url-contains TEXT | --selector CSS | --text TEXT)
 web-view eval     --js EXPR        # run JS in a tab/frame, print result as JSON
                   | --js -          # read the expression from stdin
                   | --js-file PATH  # read the expression from a file
+                  [--argument JSON]  # passed to a function expression
                   [--frame F] [--tab T] [--port P] [--viewport <width>x<height>]
+web-view perf     (--url URL | --reload)           # page load report as JSON
+                  [--trace PATH] [--timeout S] [--tab T] [--port P]
 web-view download --url URL --out PATH             # fetch via browser cookies
                   [--port P]
 web-view install skill [--agent codex|claude] [--scope local|global]
                        [--target DIR] [--force]
 ```
 
-`web-view navigate` reuses an existing CDP Chrome. Without `--tab` / `--new-tab` it targets the first non-helper tab (the same tab `start --url` would touch). `--tab` accepts either a 0-based index (negatives count from the end) or a URL substring; `--new-tab` opens a fresh tab instead. The two flags are mutually exclusive.
+`web-view navigate` reuses an existing CDP Chrome. Without `--tab` / `--new-tab` it targets the first tab (the same tab `start --url` would touch). `--tab` accepts either a 0-based index (negatives count from the end) or a URL substring; `--new-tab` opens a fresh tab instead. The two flags are mutually exclusive.
 
 `web-view snap` prints one absolute YAML path by default. With `--image`, it prints two absolute paths (PNG then ARIA YAML), composable with `head`, `xargs`, etc. Missing pre-conditions (no CDP Chrome on the given port, multiple instances when `--port` is omitted) produce structured guidance on stderr instead of raw Playwright tracebacks — this applies to `snap`, `stop`, `navigate`, and every `do <verb>`.
 
@@ -410,11 +410,11 @@ By default the ARIA YAML recurses into same-origin iframes: each `- iframe` leaf
 
 `web-view do <verb>` is the no-Python convenience layer over the library's interaction helpers. Element addressing defaults to `--role + --name` (the same vocabulary `web-view snap` writes into the ARIA YAML); `--selector <css>` is the mutually exclusive escape hatch for CSS-first workflows. Per-verb specifics: `fill` reads stdin when `--value` is omitted (`web-view do fill --role textbox --name Body < message.txt`); `press` accepts a comma-separated chord list (`--keys "Control+a,Backspace"`); `drag` uses a `role:name` micro-syntax (`--from "button:Item" --to "region:Trash"`); `upload` requires `--file <path>`. Every verb prints a one-line success ack on stdout (silenced with `--quiet`).
 
-To act on an element inside an iframe (SCORM / HTML5 courses, embedded players), every verb except `press` accepts `--frame`. Its grammar mirrors `--tab`: a 0-based index (`--frame 1`, where `0` is the top frame), a URL substring (`--frame index_lms`), or `auto` (the default). `auto` searches the top frame and every same-origin frame and acts on the first one that holds the target element, so `web-view do click --role button --name "ENTER"` finds an in-frame button without you naming its frame. The search uses a non-waiting presence check, so it never multiplies `--timeout` across frames. `press` is excluded on purpose: keyboard input targets whatever has focus, not a frame.
+To act on an element inside an iframe (SCORM / HTML5 courses, embedded players), every verb except `press` accepts `--frame`. Its grammar mirrors `--tab`: a 0-based index (`--frame 1`, where `0` is the top frame), a URL substring (`--frame index_lms`), or `auto` (the default). `auto` searches the top frame and then its child frames, and acts on the first one that holds the target element, so `web-view do click --role button --name "ENTER"` finds an in-frame button without you naming its frame. That frame can be cross-origin, so pass `--frame 0` to stay in the top frame; an iframe from another site may not be found. The search uses a non-waiting presence check, so it never multiplies `--timeout` across frames. `press` is excluded on purpose: keyboard input targets whatever has focus, not a frame.
 
 `web-view resize` resizes a running Chrome window at the OS level (Chrome physically grows or shrinks on the desktop) via CDP `Browser.setWindowBounds`. Chrome does not go below a window width of 500 pixels, visible or headless (checked with Chrome 159 on macOS), so use `--viewport` on the reading or acting command for a narrower page, as shown in [Responsive checks](#responsive-checks). `resize --viewport` was removed in 0.18.0. The initial size is controlled by `web-view start --window-size WxH` (default `1920x1080`).
 
-`web-view tab <verb>` manages the tab lifecycle as a thin pass-through to the library's `cdp.open_tab` / `cdp.close_tab` / `cdp.switch_to_tab` helpers. `tab new` opens a fresh tab (`about:blank` unless `--url` is given) and is the preferred form for new code over `navigate --new-tab` (which keeps working). `tab close` requires `--tab` on purpose: closing is destructive, so there is no implicit "first tab" default that could discard a logged-in session by accident. `tab switch` is non-destructive and therefore defaults to the first non-helper tab when `--tab` is omitted. Tab selection mirrors `navigate`: a 0-based index (negatives count from the end) or a URL substring.
+`web-view tab <verb>` manages the tab lifecycle as a thin pass-through to the library's `cdp.open_tab` / `cdp.close_tab` / `cdp.switch_to_tab` helpers. `tab new` opens a fresh tab (`about:blank` unless `--url` is given) and is the preferred form for new code over `navigate --new-tab` (which keeps working). `tab close` requires `--tab` on purpose: closing is destructive, so there is no implicit "first tab" default that could discard a logged-in session by accident. `tab switch` is non-destructive and therefore defaults to the first tab when `--tab` is omitted. Tab selection mirrors `navigate`: a 0-based index (negatives count from the end) or a URL substring.
 
 `web-view eval` runs a JavaScript expression in a tab (or a chosen frame via `--frame`) and prints the result to stdout as JSON, so it composes with `jq` and friends. It is the escape hatch for anything the structured verbs do not cover (reading `currentSrc` off every `<video>`, pulling computed styles, scraping a value). A result that cannot be serialised to JSON prints a structured error to stderr and exits 1 instead of dumping a traceback. The expression comes from exactly one source: inline `--js "<expr>"`, `--js -` to read it from stdin (`echo "document.title" | web-view eval --js -`), or `--js-file <path>` to read it from a file (`web-view eval --js-file ./find-media.js --frame index_lms`). `--js` and `--js-file` are mutually exclusive; a missing `--js-file` errors on stderr and exits 1. Keeping multi-line scripts in a file or piping them in avoids the shell-quoting pain of inline JS.
 
@@ -444,7 +444,8 @@ For programmatic use, the CLI is just a wrapper — everything is exposed via `f
 ### Chrome lifecycle
 
 ```python
-cdp.start_chrome(*, port=9222, user_data_dir, headless=False, extra_args=None, binary=None) -> Popen
+cdp.start_chrome(*, port=9222, user_data_dir, headless=False, window_size=(1920, 1080),
+                 extra_args=None, binary=None) -> Popen
 cdp.is_cdp_ready(port, *, timeout_s=15) -> bool
 cdp.wait_for_chrome_stopped(port, *, timeout_s=15) -> bool
 cdp.stop_chrome(*, port=None, pid=None, process=None) -> int      # exactly one of the three
@@ -480,7 +481,7 @@ cdp.back(page) / cdp.forward(page) / cdp.reload(page)
 
 ### Element interaction (by ARIA role + name)
 
-All interaction helpers take `(root, role, name, *, exact=True, timeout_s=15)`. `root` can be a `Page` (whole page) or a `Locator` (scoped to a region — essential for modal dialogs):
+Except for `press` and `drag`, the interaction helpers take `(root, role, name, *, exact=True, timeout_s=15)`; `scroll_into_view` has no `timeout_s`. `timeout_s` limits the wait for the element; the action that follows has Playwright's own limit of 30 seconds. `root` can be a `Page` (whole page) or a `Locator` (scoped to a region, essential for modal dialogs):
 
 ```python
 cdp.click(root, role, name)
@@ -656,8 +657,9 @@ from web_view import cdp
 with cdp.connect() as (_, context):
     page = cdp.find_page(context, url_contains="dashboard")
     with cdp.network_recorder(page, url_predicate=lambda url: "/api/orders" in url) as recorder:
-        cdp.click(page, "button", "Refresh")
-        cdp.wait_for_url(page, lambda url: "/dashboard" in url)
+        with page.expect_response(lambda response: "/api/orders" in response.url) as orders_response:
+            cdp.click(page, "button", "Refresh")
+        orders_response.value.finished()
 
     orders = next(
         (entry.response_json for entry in recorder.entries if entry.is_json()),
@@ -692,6 +694,7 @@ with cdp.connect(port=9222) as (_, context):
 ### Iterate selector authoring against a live page
 
 ```python
+from pathlib import Path
 from web_view import cdp
 
 with cdp.connect() as (_, context):
@@ -717,7 +720,7 @@ Open `scratch/tree.yaml` in your editor — every element shows up as `- role "n
   - Windows: `C:\Program Files\Google\Chrome\Application\chrome.exe` (and `(x86)`)
   - Linux: `which google-chrome | chromium-browser | chromium | chrome`
   - Override via `cdp.start_chrome(binary="/custom/path")`.
-- **Process control** uses `pkill`/`os.killpg` on Unix and `taskkill`/`process.terminate()` on Windows. No manual platform branching needed in your code.
+- **Process control** uses `os.kill`/`os.killpg` on Unix and `os.kill`/`process.terminate()` on Windows. No manual platform branching needed in your code.
 - **User profile dir**: pick anywhere persistent. `~/.cache/web-view/profile` is the CLI default. Keep one per research project to avoid cross-contaminating logins.
 
 <div align="right"><a href="#contents">↑ Back to top</a></div>
