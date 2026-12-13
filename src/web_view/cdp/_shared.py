@@ -1,10 +1,11 @@
 """Helpers reused by multiple modules of the `cdp` package.
 
-Centralises three small reuse points:
+Centralises small reuse points:
 
-  * `poll_localhost_json` — the one-shot probe used by `is_cdp_ready` and
-    `wait_for_chrome_stopped` to ask `http://localhost:<port>/json/version`
-    whether Chrome is currently listening.
+  * `read_version_endpoint` / `poll_localhost_json`: one request to
+    `http://localhost:<port>/json/version`. The first returns the answer; the
+    second is the probe used by `is_cdp_ready` and `wait_for_chrome_stopped`
+    to ask whether Chrome is currently listening.
   * `locator_by_role` / `wait_locator` — the locator + `wait_for(state=…)`
     pair shared by every element-interaction helper (`click`, `fill`,
     `hover`, …) and by `inspect_element`.
@@ -38,24 +39,33 @@ def same_origin(first_url: str, second_url: str) -> bool:
     )
 
 
-def poll_localhost_json(port: int, *, request_timeout_s: float = 1.0) -> bool:
-    """One probe of `http://localhost:<port>/json/version`.
+def read_version_endpoint(port: int, *, request_timeout_s: float = 1.0) -> bytes | None:
+    """Return the body of `http://localhost:<port>/json/version`, or None on any failure.
 
-    Returns True when the endpoint responds with a successful status,
-    False on any failure. Uses `http.client` directly (no URL parsing)
-    so the connection is locked to plain HTTP on localhost. Callers layer
-    the polling loop on top of this primitive.
+    Uses `http.client` directly (no URL parsing) so the connection is locked
+    to plain HTTP on localhost. The browser answers without opening a tab or
+    attaching to a page.
     """
     connection = http.client.HTTPConnection("localhost", port, timeout=request_timeout_s)
     try:
         connection.request("GET", "/json/version")
         response = connection.getresponse()
-        response.read()
-        return response.status == http.client.OK
+        body = response.read()
+        return body if response.status == http.client.OK else None
     except (OSError, http.client.HTTPException):
-        return False
+        return None
     finally:
         connection.close()
+
+
+def poll_localhost_json(port: int, *, request_timeout_s: float = 1.0) -> bool:
+    """One probe of `http://localhost:<port>/json/version`.
+
+    Returns True when the endpoint responds with a successful status,
+    False on any failure. Callers layer the polling loop on top of this
+    primitive.
+    """
+    return read_version_endpoint(port, request_timeout_s=request_timeout_s) is not None
 
 
 def locator_by_role(root: Any, role: str, name: Any, *, exact: bool) -> Any:

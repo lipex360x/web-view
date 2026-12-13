@@ -400,6 +400,9 @@ web-view download --url URL --out PATH             # fetch via browser cookies
                   [--port P]
 web-view install skill [--agent codex|claude] [--scope local|global]
                        [--target DIR] [--force]
+web-view issue guide [--skeleton defect|capability] # how to open an issue about web-view
+web-view issue facts [--port PORT]                 # versions, ready to paste
+web-view issue check FILE --type defect|capability # form of an issue body
 ```
 
 `web-view navigate` reuses an existing CDP Chrome. Without `--tab` / `--new-tab` it targets the first tab (the same tab `start --url` would touch). `--tab` accepts either a 0-based index (negatives count from the end) or a URL substring; `--new-tab` opens a fresh tab instead. The two flags are mutually exclusive.
@@ -430,6 +433,16 @@ The argument must be valid JSON; invalid input stops before connecting. For the
 library, use `cdp.evaluate(page, expression, argument)`.
 
 `web-view download` fetches a URL through the browser context with `context.request.get`, so the logged-in session's cookies travel with the request and a resource behind a login is reachable without re-authenticating. It saves the body to `--out` and prints the HTTP status and saved byte count; a non-2xx status prints an error to stderr and exits 1. Pair it with `eval` to first discover a media URL, then pull it: `web-view eval --js "document.querySelector('video').currentSrc" | tr -d '"' | xargs -I{} web-view download --url {} --out clip.mp4`.
+
+`web-view issue` prepares an issue about `web-view` itself. `issue guide` prints the instructions: the search for an existing issue, the evidence, the sections, the rules for the content and the `gh` command that opens it. `--skeleton` prints only an empty body:
+
+```bash
+web-view issue guide --skeleton defect > body.md
+web-view issue facts --port 9333
+web-view issue check body.md --type defect
+```
+
+`issue facts` prints the versions of `web-view`, Python and the system. With `--port` it adds the version of that Chrome and `visible` or `headless`, or `unknown` when the Chrome runs with a replaced user agent. It only asks the browser for its version, so no tab changes; when no Chrome answers, it exits 1 within 2 seconds. `issue check` judges only the form of the body (sections, order, checkboxes of `Done when`, paths of a home directory), prints one line for each problem and exits 1 when there is one. No verb opens an issue.
 
 For programmatic use, the CLI is just a wrapper — everything is exposed via `from web_view import cdp`.
 

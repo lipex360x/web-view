@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import argparse
 import sys
-from importlib import metadata
 
 from . import (
     _do,
@@ -18,6 +17,7 @@ from . import (
     _eval,
     _inspect,
     _install,
+    _issue,
     _list,
     _navigate,
     _page_state,
@@ -29,15 +29,9 @@ from . import (
     _tab,
     _wait,
 )
+from ._version import resolve_version
 
 DESCRIPTION = "Drive Chrome over CDP. Run 'web-view <command> -h' for details."
-
-
-def _resolve_version() -> str:
-    try:
-        return metadata.version("web-view")
-    except metadata.PackageNotFoundError:
-        return "unknown"
 
 
 EPILOG = """\
@@ -60,7 +54,7 @@ def _build_parser() -> argparse.ArgumentParser:
         "--version",
         "-v",
         action="version",
-        version=f"web-view {_resolve_version()}",
+        version=f"web-view {resolve_version()}",
         help="print the installed web-view version and exit",
     )
     subparsers = parser.add_subparsers(dest="command", required=True, metavar="<command>")
@@ -79,6 +73,7 @@ def _build_parser() -> argparse.ArgumentParser:
     _wait.register(subparsers)
     _download.register(subparsers)
     _install.register(subparsers)
+    _issue.register(subparsers)
     return parser
 
 

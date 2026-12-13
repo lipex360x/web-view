@@ -216,6 +216,4 @@ while maintaining quality.
   data, or screenshot in public issues, PRs, comments, or fixtures. Generalize
   the motivating scenario while retaining enough detail to reproduce the problem
   before and after the change.
-- For backlog issues, include the motivation, a reproducible generic example,
-  acceptance criteria, and a reminder to review the skill, version, README, and
-  relevant CLI help. Check for duplicates before creating an issue.
+- Write backlog issues as `web-view issue guide` says.

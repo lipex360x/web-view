@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from importlib import metadata
 from importlib.resources import files
 from pathlib import Path
 from typing import Any
@@ -62,3 +63,22 @@ def test_readme_reference_lists_perf_and_the_eval_argument() -> None:
 
 def test_skill_has_no_personal_path() -> None:
     assert "/Users/" not in _skill()
+
+
+def test_skill_points_to_the_issue_guide_and_does_not_repeat_it() -> None:
+    gaps = _skill().split("## Notice tool gaps")[1].split("\n## ")[0]
+    assert "web-view issue guide" in gaps
+    assert "gh issue" not in gaps
+    assert "Reproduction" not in gaps
+
+
+def test_documents_name_the_issue_command() -> None:
+    reference = _readme().split("## CLI reference")[1].split("## Library reference")[0]
+    for verb in ("guide", "facts", "check"):
+        assert f"web-view issue {verb}" in reference
+    agents = (Path(__file__).parent.parent / "AGENTS.md").read_text(encoding="utf-8")
+    assert "web-view issue guide" in agents
+
+
+def test_skill_states_the_version_of_the_package() -> None:
+    assert f"**{metadata.version('web-view')}**" in _skill()
