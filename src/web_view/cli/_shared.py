@@ -8,6 +8,7 @@ from contextlib import contextmanager
 from typing import Any
 
 from .. import cdp
+from ._viewport import Viewport, apply_viewport
 
 
 def _parse_tab_index(selector: str) -> int | None:
@@ -174,8 +175,13 @@ def resolve_single_port(explicit_port: int | None) -> int | None:
 
 
 @contextmanager
-def connected_tab(port: int | None, selector: str | None) -> Iterator[Any]:
-    """Connect to a selected tab, yielding None after structured resolution errors."""
+def connected_tab(
+    port: int | None, selector: str | None, *, viewport: Viewport | None = None
+) -> Iterator[Any]:
+    """Connect to a selected tab, yielding None after structured resolution errors.
+
+    `viewport` sets the page size until the connection closes.
+    """
     target_port = resolve_single_port(port)
     if target_port is None:
         yield None
@@ -184,4 +190,6 @@ def connected_tab(port: int | None, selector: str | None) -> Iterator[Any]:
         page = resolve_target_tab(context, selector)
         if page is None:
             print_no_tab_found(selector or "")
+        else:
+            apply_viewport(page, viewport)
         yield page

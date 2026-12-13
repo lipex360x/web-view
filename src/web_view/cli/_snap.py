@@ -18,6 +18,7 @@ from ._snap_region import (
     parse_region,
     resolve_clip,
 )
+from ._viewport import add_viewport_argument, apply_viewport
 
 _DEFAULT_MAX_CHARS = 16000
 
@@ -103,6 +104,7 @@ def handle(arguments: argparse.Namespace) -> int:
                 f"no matching tab for {arguments.tab or arguments.url_contains!r}", file=sys.stderr
             )
             return 1
+        apply_viewport(page, arguments.viewport)
         if arguments.stdout:
             snapshot = cdp.aria_snapshot(page, include_frames=arguments.include_frames)
             limit = arguments.max_chars if arguments.max_chars is not None else _DEFAULT_MAX_CHARS
@@ -126,6 +128,7 @@ Examples:
   web-view snap alert --image --role alert --name 'Something needs attention.'
   web-view snap top --image --region height=50%
   web-view snap row --image --selector '#panel' --region x=0,width=100%
+  web-view snap phone --image --viewport 360x740  # page 360 pixels wide
 
 Iframe recursion:
   By default the ARIA YAML inlines the tree of every same-origin child
@@ -149,6 +152,12 @@ Element and region capture (needs --image):
   when there are no targets. With targets, each key replaces only that
   edge. The clip is clamped to the document. The ARIA YAML always covers
   the whole page.
+
+Page size:
+  --viewport <width>x<height> lays the page out at that size in CSS pixels
+  for this command only, in every output mode. The browser window does not
+  change. The PNG has 1 image pixel for each CSS pixel, and --region reads
+  the new size.
 
 Port selection (same rule as `web-view stop` / `web-view navigate`):
   `--port` is optional when exactly one CDP Chrome is running. With zero
@@ -253,4 +262,5 @@ def register(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) ->
         default=None,
         help="stdout character limit (default 16000; 0 means unlimited)",
     )
+    add_viewport_argument(parser)
     parser.set_defaults(func=handle, include_frames=True)

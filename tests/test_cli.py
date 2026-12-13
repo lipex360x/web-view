@@ -953,16 +953,6 @@ def test_resize_invokes_set_window_size(fake_cdp: dict[str, Any]) -> None:
     assert call["keyword"]["height"] == 720
 
 
-def test_resize_viewport_flag_uses_set_viewport(fake_cdp: dict[str, Any]) -> None:
-    _seed_single_instance(fake_cdp)
-    exit_code = _run(["resize", "--width", "800", "--height", "600", "--viewport"])
-    assert exit_code == 0
-    assert fake_cdp["set_window_size_calls"] == []
-    call = fake_cdp["set_viewport_calls"][0]
-    assert call["keyword"]["width"] == 800
-    assert call["keyword"]["height"] == 600
-
-
 def test_resize_requires_width_and_height(
     fake_cdp: dict[str, Any],
 ) -> None:
@@ -1002,18 +992,6 @@ def test_resize_prints_one_line_ack(
     captured = capsys.readouterr()
     lines = [line for line in captured.out.splitlines() if line.strip()]
     assert lines == ["resized: 1280x720"]
-
-
-def test_resize_viewport_ack_says_viewport(
-    fake_cdp: dict[str, Any],
-    capsys: pytest.CaptureFixture[str],
-) -> None:
-    _seed_single_instance(fake_cdp)
-    exit_code = _run(["resize", "--width", "800", "--height", "600", "--viewport"])
-    assert exit_code == 0
-    captured = capsys.readouterr()
-    lines = [line for line in captured.out.splitlines() if line.strip()]
-    assert lines == ["viewport set: 800x600"]
 
 
 def test_resize_quiet_silences_ack(

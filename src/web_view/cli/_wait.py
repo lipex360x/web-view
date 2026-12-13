@@ -11,6 +11,7 @@ from playwright.sync_api import Error as PlaywrightError
 from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 
 from ._shared import connected_tab
+from ._viewport import add_viewport_argument
 
 _MAX_TIMEOUT_SECONDS = 86400
 _MIN_TIMEOUT_SECONDS = 0.001
@@ -54,7 +55,7 @@ def handle(arguments: argparse.Namespace) -> int:
         print("error: --state applies only to --selector or --text", file=sys.stderr)
         return 1
     try:
-        with connected_tab(arguments.port, arguments.tab) as page:
+        with connected_tab(arguments.port, arguments.tab, viewport=arguments.viewport) as page:
             if page is None:
                 return 1
             _wait_for_condition(page, arguments)
@@ -94,4 +95,5 @@ def register(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) ->
     parser.add_argument(
         "--tab", default=None, help="tab index, URL substring, or unique:<substring>"
     )
+    add_viewport_argument(parser)
     parser.set_defaults(func=handle)

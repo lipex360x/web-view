@@ -162,6 +162,12 @@ web-view snap row --image --selector '#panel' --region x=0,width=100%  # panel b
 
 `--region` keys are `x`, `y`, `width`, `height`, in CSS pixels or a percentage of the current viewport, measured from the visible top-left corner. Omitted keys stay loose: they follow the targets, or reach the viewport edge without targets. The clip is clamped to the document. A target with no visible match exits 1 without writing files.
 
+To capture the page at another size, such as a phone width, add `--viewport`. See [Responsive checks](#responsive-checks):
+
+```bash
+web-view snap phone --image --viewport 360x740
+```
+
 The slug is optional: `web-view snap` writes `NN-snap.aria.yaml`. Both modes use the next free index across existing capture files. Scripts that previously expected two paths must now pass `--image`. The library's `cdp.dual_snapshot` continues to produce both files.
 
 For a quick accessibility check without a saved artifact, use:
@@ -246,6 +252,25 @@ reason an element might be impossible to see or click. The evidence is not a
 complete visual or interaction test. A missing or invalid selector is an error.
 When combined with other categories, those categories still inspect only the
 first match; visibility inspects multiple matches in the selected frame.
+
+### Responsive checks
+
+`--viewport <width>x<height>` sets the page size in CSS pixels for one command.
+`snap`, `eval`, `inspect`, `state`, `wait`, and every `do` verb accept it:
+
+```bash
+web-view eval --js innerWidth --viewport 360x740          # 360
+web-view snap phone --image --viewport 360x740            # PNG 360 pixels wide
+web-view do click --role button --name Menu --viewport 360x740
+```
+
+The size applies before the command reads or acts, and the browser window does
+not change. The page returns to the window size when the command ends, so pass
+the option to each command of the check. State that depends on the width, such as
+a menu that closes when the page gets wider, does not carry over to the next
+command; for such flows use `cdp.set_viewport` inside one `cdp.connect` block.
+Only the size changes: there is no touch, mobile user agent, or device pixel
+ratio emulation, and images use 1 pixel for each CSS pixel.
 
 ### 4. Click, fill, and press without leaving the shell
 
@@ -344,13 +369,14 @@ web-view snap     [slug]          # slug defaults to "snap"
                   [--no-frames] [--image | --stdout] [--max-chars N]
                   [--selector CSS]... [--role R --name N]... [--padding N|H,V]
                   [--region x=,y=,width=,height=]  # crop options need --image
+                  [--viewport <width>x<height>]    # page size for this command
 web-view do       [--debug] <verb> # click | fill | check | press | hover | dblclick |
                                   # right-click | scroll-into-view | upload | drag
                   [--role R --name N | --selector CSS]
                   [--port P] [--tab T] [--frame F] [--timeout S] [--quiet]
+                  [--viewport <width>x<height>]
                                   # --frame: index | URL substring | auto (default)
-web-view resize   --width W --height H              # OS window (default)
-                  [--viewport]                      # page viewport only
+web-view resize   --width W --height H              # OS window; Chrome minimum width: 500
                   [--port P] [--tab T] [--quiet]
 web-view tab      <verb>          # new | close | switch
                   new    [--url URL]               # opens about:blank by default
@@ -360,13 +386,16 @@ web-view tab      <verb>          # new | close | switch
                   [--port P] [--quiet]
 web-view inspect  [--selector CSS] [--text] [--links] [--fields] [--visibility] [--limit N]
                   [--frame F] [--tab T] [--port P] # JSON to stdout
+                  [--viewport <width>x<height>]
 web-view state    [--text-limit N] [--tab T] [--port P] # page state as JSON
+                  [--viewport <width>x<height>]
 web-view wait     (--url-contains TEXT | --selector CSS | --text TEXT)
                   [--state visible|hidden] [--timeout S] [--tab T] [--port P]
+                  [--viewport <width>x<height>]
 web-view eval     --js EXPR        # run JS in a tab/frame, print result as JSON
                   | --js -          # read the expression from stdin
                   | --js-file PATH  # read the expression from a file
-                  [--frame F] [--tab T] [--port P]
+                  [--frame F] [--tab T] [--port P] [--viewport <width>x<height>]
 web-view download --url URL --out PATH             # fetch via browser cookies
                   [--port P]
 web-view install skill [--agent codex|claude] [--scope local|global]
@@ -383,7 +412,7 @@ By default the ARIA YAML recurses into same-origin iframes: each `- iframe` leaf
 
 To act on an element inside an iframe (SCORM / HTML5 courses, embedded players), every verb except `press` accepts `--frame`. Its grammar mirrors `--tab`: a 0-based index (`--frame 1`, where `0` is the top frame), a URL substring (`--frame index_lms`), or `auto` (the default). `auto` searches the top frame and every same-origin frame and acts on the first one that holds the target element, so `web-view do click --role button --name "ENTER"` finds an in-frame button without you naming its frame. The search uses a non-waiting presence check, so it never multiplies `--timeout` across frames. `press` is excluded on purpose: keyboard input targets whatever has focus, not a frame.
 
-`web-view resize` resizes a running Chrome window. Default mode targets the OS-level window (Chrome physically grows or shrinks on the desktop) via CDP `Browser.setWindowBounds`. `--viewport` switches to a page-only viewport override — useful for responsive-layout testing without disturbing the window manager. The initial size is controlled by `web-view start --window-size WxH` (default `1920x1080`).
+`web-view resize` resizes a running Chrome window at the OS level (Chrome physically grows or shrinks on the desktop) via CDP `Browser.setWindowBounds`. Chrome does not go below a window width of 500 pixels, visible or headless (checked with Chrome 159 on macOS), so use `--viewport` on the reading or acting command for a narrower page, as shown in [Responsive checks](#responsive-checks). `resize --viewport` was removed in 0.18.0. The initial size is controlled by `web-view start --window-size WxH` (default `1920x1080`).
 
 `web-view tab <verb>` manages the tab lifecycle as a thin pass-through to the library's `cdp.open_tab` / `cdp.close_tab` / `cdp.switch_to_tab` helpers. `tab new` opens a fresh tab (`about:blank` unless `--url` is given) and is the preferred form for new code over `navigate --new-tab` (which keeps working). `tab close` requires `--tab` on purpose: closing is destructive, so there is no implicit "first tab" default that could discard a logged-in session by accident. `tab switch` is non-destructive and therefore defaults to the first non-helper tab when `--tab` is omitted. Tab selection mirrors `navigate`: a 0-based index (negatives count from the end) or a URL substring.
 
@@ -465,7 +494,7 @@ cdp.right_click(root, role, name)
 cdp.drag(page, source=("button", "Item A"), target=("region", "Trash"))
 
 cdp.set_window_size(page, width=1280, height=720)   # OS window via CDP
-cdp.set_viewport(page, width=1280, height=720)      # page-rendering viewport only
+cdp.set_viewport(page, width=1280, height=720)      # page only, until the connection closes
 ```
 
 `name` accepts a string (exact match by default) or a `re.Pattern` (use regex when the accessible name has trailing whitespace, multi-language strings, or partial matches).

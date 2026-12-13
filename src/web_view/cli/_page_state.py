@@ -10,6 +10,7 @@ from playwright.sync_api import Error as PlaywrightError
 
 from .. import cdp
 from ._shared import connected_tab
+from ._viewport import add_viewport_argument
 
 _MAX_TEXT_LIMIT = 10000
 _SCRIPT = """limit => ({
@@ -32,7 +33,7 @@ def _text_limit(value: str) -> int:
 
 def handle(arguments: argparse.Namespace) -> int:
     try:
-        with connected_tab(arguments.port, arguments.tab) as page:
+        with connected_tab(arguments.port, arguments.tab, viewport=arguments.viewport) as page:
             if page is None:
                 return 1
             result = cdp.evaluate(page, _SCRIPT, arguments.text_limit)
@@ -60,4 +61,5 @@ def register(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) ->
         metavar="N",
         help="include at most N visible text characters (0-10000; default: omit text)",
     )
+    add_viewport_argument(parser)
     parser.set_defaults(func=handle)

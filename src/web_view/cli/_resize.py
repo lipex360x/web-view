@@ -1,4 +1,4 @@
-"""`web-view resize` — resize the OS window or page viewport of a running CDP Chrome."""
+"""`web-view resize`: resize the OS window of a running CDP Chrome."""
 
 from __future__ import annotations
 
@@ -8,47 +8,58 @@ from .. import cdp
 from ._shared import connected_tab
 
 
+class _RemovedViewport(argparse.Action):
+    def __call__(self, parser: argparse.ArgumentParser, *_: object) -> None:
+        parser.error(
+            "resize --viewport was removed, because the page size ends with each command. "
+            "Pass --viewport <width>x<height> to the command that reads or acts on the page "
+            "(snap, eval, inspect, state, wait or a do verb), "
+            "e.g. web-view eval --js innerWidth --viewport 360x740"
+        )
+
+
 def handle(arguments: argparse.Namespace) -> int:
     with connected_tab(arguments.port, arguments.tab) as page:
         if page is None:
             return 1
-        if arguments.viewport:
-            cdp.set_viewport(page, width=arguments.width, height=arguments.height)
-            label = "viewport set"
-        else:
-            cdp.set_window_size(page, width=arguments.width, height=arguments.height)
-            label = "resized"
+        cdp.set_window_size(page, width=arguments.width, height=arguments.height)
         if not arguments.quiet:
-            print(f"{label}: {arguments.width}x{arguments.height}")
+            print(f"resized: {arguments.width}x{arguments.height}")
     return 0
 
 
 EPILOG = """\
 Examples:
   web-view resize --width 1280 --height 720
-  web-view resize --width 800 --height 600 --viewport
   web-view resize --width 1920 --height 1080 --port 9333 --quiet
-  web-view resize --width 1024 --height 768 --tab classmark
+  web-view resize --width 1024 --height 768 --tab example.com
 
-Default mode resizes the OS-level Chrome window via CDP
-`Browser.setWindowBounds` — the user sees the window physically change.
-`--viewport` switches to a page-only viewport override (does not touch
-the OS window; useful for responsive-layout testing).
+Resizes the OS-level Chrome window via CDP `Browser.setWindowBounds`: the
+user sees the window physically change. The size includes the tab strip and
+toolbar, so the page is shorter than `--height`. It lasts until the user
+resizes the window or Chrome restarts.
+
+Window limits: Chrome does not make the window narrower than 500 pixels,
+visible or headless (checked with Chrome 159 on macOS; other systems may
+differ). A smaller `--width` gives a 500 pixel window.
+
+For a narrower page, or to leave the window alone, pass
+`--viewport <width>x<height>` to the command that reads or acts on the page:
+`snap`, `eval`, `inspect`, `state`, `wait` or a `do` verb. It lasts for that
+command only. `resize --viewport` was removed.
+
+  web-view snap phone --image --viewport 360x740
 
 Port / tab selection follows `web-view navigate` semantics:
   `--port` is optional when exactly one CDP Chrome is running.
   `--tab` accepts a 0-based index (negatives allowed) or URL substring.
-
-Persistence: OS-window resize sticks until the user manually resizes or
-Chrome restarts. Viewport override sticks per-page until the document
-reloads.
 """
 
 
 def register(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     parser = subparsers.add_parser(
         "resize",
-        help="resize the OS window or page viewport",
+        help="resize the OS window",
         epilog=EPILOG,
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
@@ -56,18 +67,19 @@ def register(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) ->
         "--width",
         type=int,
         required=True,
-        help="target width in pixels",
+        help="target window width in pixels (Chrome minimum: 500)",
     )
     parser.add_argument(
         "--height",
         type=int,
         required=True,
-        help="target height in pixels",
+        help="target window height in pixels",
     )
     parser.add_argument(
         "--viewport",
-        action="store_true",
-        help="override only the page viewport instead of the OS window",
+        action=_RemovedViewport,
+        nargs=0,
+        help=argparse.SUPPRESS,
     )
     parser.add_argument(
         "--port",
