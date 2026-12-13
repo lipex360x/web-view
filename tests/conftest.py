@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import contextlib
+import os
 from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
@@ -8,8 +9,10 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
+from playwright.sync_api import sync_playwright
 
 from web_view import cdp as cdp_module
+from web_view.cdp._lifecycle import _resolve_chrome_binary
 
 
 @dataclass
@@ -103,6 +106,46 @@ def make_fake_page(
         child_frames=child_frames or [],
         frames=frames if frames is not None else [],
     )
+
+
+def make_fake_frame(
+    *,
+    frame_url: str,
+    aria_text: str = "",
+    child_frames: list[SimpleNamespace] | None = None,
+) -> SimpleNamespace:
+    """Mirror Playwright's `Frame`, which has no `aria_snapshot` of its own."""
+    body = SimpleNamespace(aria_snapshot=lambda **_: aria_text)
+    return SimpleNamespace(
+        url=frame_url,
+        locator=lambda selector: SimpleNamespace(first=body),
+        child_frames=child_frames or [],
+    )
+
+
+def _browser_executable(bundled_path: str) -> str:
+    configured = os.environ.get("WEB_VIEW_TEST_CHROME")
+    if configured:
+        return configured
+    if Path(bundled_path).is_file():
+        return bundled_path
+    try:
+        return _resolve_chrome_binary()
+    except RuntimeError:
+        return ""
+
+
+@pytest.fixture
+def browser_page() -> Iterator[Any]:
+    with sync_playwright() as playwright:
+        executable = _browser_executable(playwright.chromium.executable_path)
+        if not Path(executable).is_file():
+            pytest.skip("Chrome is unavailable; set WEB_VIEW_TEST_CHROME to its executable")
+        browser = playwright.chromium.launch(executable_path=executable, headless=True)
+        try:
+            yield browser.new_page()
+        finally:
+            browser.close()
 
 
 class FakeContext:

@@ -130,8 +130,11 @@ Examples:
 Iframe recursion:
   By default the ARIA YAML inlines the tree of every same-origin child
   frame under its `- iframe` node, labelled with the frame URL. Cross-origin
-  frames are annotated `- iframe (cross-origin, not captured)`. Pass
-  `--no-frames` for the legacy top-frame-only snapshot.
+  frames are annotated `- iframe (cross-origin, not captured)`. Frames
+  without a URL of their own (`srcdoc`, `about:blank`) count as same-origin.
+  A same-origin frame that cannot be read within 5 seconds is marked
+  `- iframe "<url>" (could not be read, not captured)` and the rest of the
+  tree is kept. Pass `--no-frames` for the legacy top-frame-only snapshot.
 
 Element and region capture (needs --image):
   --selector (CSS, repeatable) and --role + --name (exact, repeatable in

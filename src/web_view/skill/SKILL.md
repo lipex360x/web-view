@@ -45,7 +45,7 @@ While completing the user's task, also evaluate whether web-view supports the wo
 - `tab switch --tab unique:<substring>` also requires exactly one match before focusing a tab.
 - Element actions support `--frame auto` (default): search the top frame and same-origin child frames, taking the first match. `--frame 0` selects the top frame; an index or URL substring selects a specific frame. `press` does not accept `--frame`.
 - `eval --frame auto` defaults to the top frame; it does not perform the element actions' automatic search. Select the frame explicitly when evaluating inside an iframe.
-- Snapshot YAML includes same-origin iframe trees by default. Cross-origin frames are annotated but their contents are not captured. `snap --no-frames` captures only the top frame's tree.
+- Snapshot YAML includes same-origin iframe trees by default. Cross-origin frames are annotated but their contents are not captured. A same-origin frame marked `(could not be read, not captured)` failed on its own; the rest of the tree is still valid. `snap --no-frames` captures only the top frame's tree.
 
 ## Capture and inspect
 

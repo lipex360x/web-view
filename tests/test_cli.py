@@ -9,7 +9,7 @@ import pytest
 from web_view import cdp
 from web_view.cli import main
 
-from .conftest import FakeInstance, make_fake_page
+from .conftest import FakeInstance, make_fake_frame, make_fake_page
 
 
 def _run(arguments: list[str]) -> int:
@@ -60,8 +60,8 @@ def test_snap_prints_absolute_paths_to_stdout(
 
 
 def test_aria_snapshot_inlines_same_origin_frame_children() -> None:
-    inner = make_fake_page(
-        page_url="file:///course/index_lms.html",
+    inner = make_fake_frame(
+        frame_url="file:///course/index_lms.html",
         aria_text='- button "Next (Ctrl+Alt+Period)"',
     )
     outer = make_fake_page(
@@ -77,8 +77,8 @@ def test_aria_snapshot_inlines_same_origin_frame_children() -> None:
 
 
 def test_aria_snapshot_annotates_cross_origin_frame() -> None:
-    inner = make_fake_page(
-        page_url="https://other.example/widget.html",
+    inner = make_fake_frame(
+        frame_url="https://other.example/widget.html",
         aria_text='- button "Buy"',
     )
     outer = make_fake_page(
@@ -92,8 +92,8 @@ def test_aria_snapshot_annotates_cross_origin_frame() -> None:
 
 
 def test_aria_snapshot_no_frames_returns_top_only() -> None:
-    inner = make_fake_page(
-        page_url="file:///course/index_lms.html",
+    inner = make_fake_frame(
+        frame_url="file:///course/index_lms.html",
         aria_text='- button "Next"',
     )
     outer = make_fake_page(
@@ -107,12 +107,12 @@ def test_aria_snapshot_no_frames_returns_top_only() -> None:
 
 
 def test_aria_snapshot_recurses_into_nested_frames() -> None:
-    deepest = make_fake_page(
-        page_url="file:///a/quiz.html",
+    deepest = make_fake_frame(
+        frame_url="file:///a/quiz.html",
         aria_text='- radio "Option B"',
     )
-    middle = make_fake_page(
-        page_url="file:///a/player.html",
+    middle = make_fake_frame(
+        frame_url="file:///a/player.html",
         aria_text="- iframe",
         child_frames=[deepest],
     )
