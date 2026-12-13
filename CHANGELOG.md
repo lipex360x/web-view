@@ -9,6 +9,19 @@ All notable changes to this project will be documented in this file. The format 
 - Consolidate project instructions for coding agents in `AGENTS.md`.
 - Document the release policy and reconstruct historical release notes.
 
+## [0.17.1] - 2026-12-13
+
+### Fixed
+
+- `snap` and `cdp.aria_snapshot` include the tree of same-origin child frames
+  again instead of ending with an `AttributeError`. This covers `snap`,
+  `snap --stdout`, and `snap --image`.
+- A frame that cannot be read is marked
+  `- iframe "<url>" (could not be read, not captured)` and the rest of the tree
+  is kept.
+- `srcdoc` and `about:blank` frames are captured as part of their parent's
+  origin instead of being annotated as cross-origin.
+
 ## [0.17.0] - 2026-12-08
 
 ### Added

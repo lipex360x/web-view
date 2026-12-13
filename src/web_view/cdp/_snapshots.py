@@ -11,10 +11,15 @@ from __future__ import annotations
 import re
 from pathlib import Path
 from typing import Any, cast
+from urllib.parse import urlsplit
+
+from playwright.sync_api import Error as PlaywrightError
 
 from ._shared import locator_by_role, same_origin
 
 CROSS_ORIGIN_NOTE = "- iframe (cross-origin, not captured)"
+UNREADABLE_NOTE = "(could not be read, not captured)"
+FRAME_TIMEOUT_MS = 5000
 
 
 def screenshot(
@@ -50,10 +55,13 @@ def aria_snapshot(
     same-origin frames have their own ARIA tree inlined under the node and
     labelled with the frame URL; cross-origin frames are annotated
     `- iframe (cross-origin, not captured)` so the omission is visible.
+    `about:srcdoc` and `about:blank` frames count as their parent's origin. A
+    frame that Playwright cannot read is marked
+    `- iframe "<url>" (could not be read, not captured)` and the rest is kept.
     """
     text = cast(str, page.aria_snapshot())
     if include_frames:
-        text = _inline_child_frames(page, text)
+        text = _inline_child_frames(page, text, getattr(page, "url", ""))
     if destination is not None:
         destination.parent.mkdir(parents=True, exist_ok=True)
         destination.write_text(text + "\n", encoding="utf-8")
@@ -84,22 +92,35 @@ def _indent_lines(text: str, spaces: int) -> list[str]:
     return [f"{pad}{line}" if line.strip() else line for line in text.splitlines()]
 
 
+def _origin_url(frame_url: str, parent_url: str) -> str:
+    return parent_url if urlsplit(frame_url).scheme == "about" else frame_url
+
+
+def _frame_snapshot(frame: Any, origin_url: str) -> str:
+    document_body = frame.locator("body, frameset").first
+    text = cast(str, document_body.aria_snapshot(timeout=FRAME_TIMEOUT_MS))
+    return _inline_child_frames(frame, text, origin_url)
+
+
 def _render_iframe(line: str, frame: Any, root_url: str) -> list[str]:
     pad = " " * _leading_spaces(line)
     frame_url = getattr(frame, "url", "")
-    if not same_origin(root_url, frame_url):
+    origin_url = _origin_url(frame_url, root_url)
+    if not same_origin(root_url, origin_url):
         return [f"{pad}{CROSS_ORIGIN_NOTE}"]
-    child_text = aria_snapshot(frame, include_frames=True)
-    header = f'{pad}- iframe "{frame_url}":'
+    label = f'{pad}- iframe "{frame_url}"'
+    try:
+        child_text = _frame_snapshot(frame, origin_url)
+    except PlaywrightError:
+        return [f"{label} {UNREADABLE_NOTE}"]
     nested = _indent_lines(child_text, _leading_spaces(line) + 2)
-    return [header, *nested] if child_text.strip() else [header]
+    return [f"{label}:", *nested] if child_text.strip() else [f"{label}:"]
 
 
-def _inline_child_frames(root: Any, text: str) -> str:
+def _inline_child_frames(root: Any, text: str, root_url: str) -> str:
     frames = _child_frames(root)
     if not frames:
         return text
-    root_url = getattr(root, "url", "")
     frame_iterator = iter(frames)
     output: list[str] = []
     for line in text.splitlines():
