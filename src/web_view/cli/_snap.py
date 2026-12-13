@@ -202,7 +202,7 @@ def register(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) ->
     tab_selection.add_argument(
         "--url-contains",
         default="",
-        help="substring to pick the tab (defaults to first non-helper tab)",
+        help="substring to pick the tab (defaults to the first tab)",
     )
     tab_selection.add_argument(
         "--tab",

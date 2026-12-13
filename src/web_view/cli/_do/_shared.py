@@ -39,7 +39,7 @@ def add_runtime_arguments(parser: argparse.ArgumentParser) -> None:
         "--timeout",
         type=float,
         default=DEFAULT_TIMEOUT_SECONDS,
-        help="upper bound in seconds (default 15); use 'web-view do --debug <verb>' for details",
+        help="seconds to wait for the element (default 15); see also 'web-view do --debug <verb>'",
     )
     parser.add_argument(
         "--quiet",

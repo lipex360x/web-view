@@ -55,8 +55,8 @@ Examples:
   web-view do drag --from "button:Item" --to "region:Trash" --frame 1
 
 `--from` and `--to` use the `role:name` micro-syntax. CSS-selector
-drags are not supported in this MVP — use the library
-(`cdp.drag(page, source=..., target=...)`) for selector-based drags.
+drags are not supported. For those, call Playwright's
+`page.drag_and_drop(source, target)` from Python.
 `--frame` targets a frame (index, URL substring, or 'auto'; default 'auto');
 both endpoints are resolved inside the same frame.
 """
@@ -93,7 +93,7 @@ def register(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) ->
         "--timeout",
         type=float,
         default=15.0,
-        help="upper bound in seconds (default 15); use 'web-view do --debug drag' for details",
+        help="seconds to wait for each element (default 15); see also 'web-view do --debug drag'",
     )
     parser.add_argument("--quiet", "-q", action="store_true", help="suppress success ack on stdout")
     add_viewport_argument(parser)

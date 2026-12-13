@@ -11,12 +11,12 @@ Control Chrome through the local `web-view` CLI using CDP (Chrome DevTools Proto
 
 Treat requests to open or start CDP as requests to open a Chrome instance controlled through `web-view`, even if the user does not name the tool or mention tests. Requests such as "abra o CDP que eu vou te orientando" or "navegue como usuário" should select this skill. A technical discussion about the CDP protocol alone does not imply opening a browser.
 
-For guided browsing, list existing instances first, then reuse a suitable visible Chrome or start one without `--headless`. If a suitable instance already exists, bring its relevant tab to the front with `web-view tab switch`. When no URL is supplied, keep the current page or start at `about:blank`; do not require a URL just to open CDP. Confirm that Chrome is ready and report its port, then wait for the user's next navigation instruction. Keep this instance open across turns, reuse its port and tab, and inspect current state after the user navigates manually. Perform each requested step and report the observed result without inventing further destinations or actions.
+For guided browsing, list existing instances first, then reuse a suitable visible Chrome or start one without `--headless`. If a suitable instance already exists, bring its relevant tab to the front with `web-view tab switch`. When no URL is supplied, keep the current page or the New Tab page of a new Chrome; do not require a URL just to open CDP. Confirm that Chrome is ready and report its port, then wait for the user's next navigation instruction. Keep this instance open across turns, reuse its port and tab, and inspect current state after the user navigates manually. Perform each requested step and report the observed result without inventing further destinations or actions.
 
 ## Local installation
 
-- Executable: `/Users/lipex360/.local/bin/web-view`. Examples below use `web-view`; use the absolute path if PATH does not resolve it.
-- This guide was checked against version **0.18.0**. Do not run help for every new conversation or every routine command. Consult `web-view <command> -h` (or `web-view do <verb> -h`) for an unfamiliar option, a syntax error, or a version mismatch. Use `web-view --version` when investigating compatibility.
+- Executable: `~/.local/bin/web-view` (the uv tool default). Examples below use `web-view`; use the absolute path if PATH does not resolve it.
+- This guide was checked against version **0.18.1**. Do not run help for every new conversation or every routine command. Consult `web-view <command> -h` (or `web-view do <verb> -h`) for an unfamiliar option, a syntax error, or a version mismatch. Use `web-view --version` when investigating compatibility.
 - Install the bundled skill with `web-view install skill` (Codex, global by default). Use `--agent claude`, `--scope local`, or `--target <parent-skills-directory>` when needed. Re-run with `--force` after upgrading to refresh an installed copy; existing files are backed up. Maintain this skill in the web-view repository at `src/web_view/skill/`; installed copies are snapshots.
 - CLI installation uses a uv tool environment. Python imports in another interpreter are not automatically available. Prefer the CLI for browser tasks; do not install dependencies just to reproduce CLI functionality.
 
@@ -28,7 +28,7 @@ For guided browsing, list existing instances first, then reuse a suitable visibl
 4. Perform the requested action, then verify the expected page state. An interaction's success acknowledgment only proves the action completed. Use `state` for the current URL, title and document readiness, or inspect the relevant content to verify the action's effect.
 5. Report the observed outcome and useful capture paths. Preserve instances and tabs that were already present. Close only resources created for this task when cleanup is appropriate; keep a visible result open when the user needs to inspect it.
 
-Use waits tied to observable state rather than fixed sleeps. `web-view wait --text 'Ready' --timeout 10` waits for the first matching visible text in the selected tab's top frame; use `--selector '.loading' --state hidden` to wait for an element to disappear, or `--url-contains '/destination'` for navigation. Hidden also succeeds when no element matches, so only use it when absence is meaningful. Text matching is case-insensitive and normalizes whitespace; URL matching is case-sensitive. Use `--tab` to target the correct tab. Element actions normally wait up to 15 seconds (`--timeout` adjusts this where supported). Do not blindly retry a submission that may already have succeeded.
+Use waits tied to observable state rather than fixed sleeps. `web-view wait --text 'Ready' --timeout 10` waits for the first matching visible text in the selected tab's top frame; use `--selector '.loading' --state hidden` to wait for an element to disappear, or `--url-contains '/destination'` for navigation. Hidden also succeeds when no element matches, so only use it when absence is meaningful. Text matching is case-insensitive and normalizes whitespace; URL matching is case-sensitive. Use `--tab` to target the correct tab. Element actions normally wait up to 15 seconds for the element (`--timeout` adjusts this where supported); an element that is visible but not ready, such as a disabled button, can take 30 seconds more. Do not blindly retry a submission that may already have succeeded.
 
 Use the evidence already obtained: if a focused inspection answers the user's question, report the finding instead of repeating the same check with JavaScript or a full traceback. `navigate` does not accept `--timeout`; consult its help for available options when needed.
 
@@ -39,11 +39,11 @@ While completing the user's task, also evaluate whether web-view supports the wo
 ## Instance, tab, and frame selection
 
 - With exactly one CDP Chrome, `--port` is optional. With zero or multiple instances, commands requiring an instance fail and show guidance or candidate ports. Use an explicit port when several instances exist or isolation matters.
-- Most tab-aware commands accept `--tab`: a zero-based index, negative index counted from the end, or URL substring (first match wins). The default is the first non-helper tab. Verify the target rather than assuming the foreground tab is selected.
+- Most tab-aware commands accept `--tab`: a zero-based index, negative index counted from the end, or URL substring (first match wins). The default is the first tab. Verify the target rather than assuming the foreground tab is selected.
 - `navigate --new-tab` opens a new tab and is mutually exclusive with `--tab`.
 - `snap` accepts `--tab` or the older `--url-contains` (mutually exclusive). `unique:<substring>` requires exactly one matching tab.
 - `tab switch --tab unique:<substring>` also requires exactly one match before focusing a tab.
-- Element actions support `--frame auto` (default): search the top frame and same-origin child frames, taking the first match. `--frame 0` selects the top frame; an index or URL substring selects a specific frame. `press` does not accept `--frame`.
+- Element actions support `--frame auto` (default): search the top frame, then its child frames, taking the first match. The match can be in a cross-origin frame, and an iframe from another site may not be found. `--frame 0` selects the top frame; an index or URL substring selects a specific frame. `press` does not accept `--frame`.
 - `eval --frame auto` defaults to the top frame; it does not perform the element actions' automatic search. Select the frame explicitly when evaluating inside an iframe.
 - Snapshot YAML includes same-origin iframe trees by default. Cross-origin frames are annotated but their contents are not captured. A same-origin frame marked `(could not be read, not captured)` failed on its own; the rest of the tree is still valid. `snap --no-frames` captures only the top frame's tree.
 
@@ -112,7 +112,7 @@ web-view do hover --selector "#menu" --port 9333
 web-view do scroll-into-view --selector "#footer" --port 9333
 ```
 
-Other available verbs are `dblclick`, `right-click`, `upload`, and `drag`; read their per-verb help when needed for additional arguments. Common element-action options include `--port`, `--tab`, `--frame`, `--timeout`, `--viewport`, and `--quiet`/`-q`. `scroll-into-view` ignores the timeout option; `press` and `drag` have different targeting arguments from ordinary element actions.
+Other available verbs are `dblclick`, `right-click`, `upload`, and `drag`; read their per-verb help when needed for additional arguments. Common element-action options include `--port`, `--tab`, `--frame`, `--timeout`, `--viewport`, and `--quiet`/`-q`. `scroll-into-view`, and `fill` and `upload` with `--selector`, ignore the timeout option and wait up to 30 seconds; `press` and `drag` have different targeting arguments from ordinary element actions.
 
 Action timeouts return a concise error and nonzero status. Use that result first; request the full traceback only when it is needed to diagnose the problem. For the full traceback and Playwright call log, put `--debug` before the verb, for example `web-view do --debug click --role button --name Missing --timeout 1`. Unexpected errors still show their traceback.
 

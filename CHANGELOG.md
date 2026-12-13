@@ -9,6 +9,22 @@ All notable changes to this project will be documented in this file. The format 
 - Consolidate project instructions for coding agents in `AGENTS.md`.
 - Document the release policy and reconstruct historical release notes.
 
+## [0.18.1] - 2026-12-13
+
+### Fixed
+
+- Correct the help texts, the bundled skill and the README where they did not
+  match the code. No command changes its behavior.
+  - The default tab is the first tab. No tab is skipped as a helper.
+  - `do --frame auto` can act on an element in a cross-origin frame.
+  - `do --timeout` limits the wait for the element, with the exceptions listed
+    in `web-view do -h`.
+  - `start` without `--url` shows the New Tab page, not `about:blank`.
+  - `do drag -h` names `page.drag_and_drop` for drags by CSS selector.
+  - The skill gives the executable path relative to the home directory.
+  - The README lists `perf` and `eval --argument` in the CLI reference, passes a
+    `Path` as `dest_dir`, and waits for the response in the XHR recipe.
+
 ## [0.18.0] - 2026-12-13
 
 ### Added

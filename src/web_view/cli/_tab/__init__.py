@@ -17,8 +17,8 @@ Common options (every verb):
   --port <N>      optional when exactly one CDP Chrome is running
   --quiet / -q    suppress the success ack on stdout
 
-Tab selection (`close` requires --tab; `switch` defaults to the first
-non-helper tab; `new` takes no --tab):
+Tab selection (`close` requires --tab; `switch` defaults to the
+first tab; `new` takes no --tab):
   --tab N             by index (0-based; negatives count from the end)
   --tab <substring>   by URL substring (first match wins)
 
