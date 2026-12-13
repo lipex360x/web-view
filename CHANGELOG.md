@@ -9,6 +9,26 @@ All notable changes to this project will be documented in this file. The format 
 - Consolidate project instructions for coding agents in `AGENTS.md`.
 - Document the release policy and reconstruct historical release notes.
 
+## [0.19.0] - 2026-12-13
+
+### Added
+
+- `web-view issue guide` prints how to open an issue that a developer can
+  implement without more questions: what to do before, the evidence, the
+  sections, the rules for the content, privacy and the `gh` command.
+  `--skeleton defect` and `--skeleton capability` print only an empty body.
+- `web-view issue facts` prints the versions of `web-view`, Python and the
+  system. `--port` adds the version of the Chrome on that port, and `visible`,
+  `headless` or `unknown`.
+- `web-view issue check <file> --type defect|capability` checks the form of an
+  issue body: the sections and their order, the checkboxes of `Done when`, and
+  paths of a personal home directory.
+
+### Changed
+
+- The bundled skill names `web-view issue guide` for opening an issue, in place
+  of its own short rules.
+
 ## [0.18.1] - 2026-12-13
 
 ### Fixed
