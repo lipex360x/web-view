@@ -9,6 +9,7 @@ from typing import Any
 
 from .. import cdp
 from ._shared import connected_tab, print_no_frame_found, resolve_target_frame
+from ._viewport import add_viewport_argument
 
 _MAX_VISIBILITY_MATCHES = 100
 _SCRIPT = r"""({selector, kinds, limit}) => {
@@ -95,7 +96,7 @@ def handle(arguments: argparse.Namespace) -> int:
     kinds = [kind for kind in ("text", "links", "fields", "visibility") if getattr(arguments, kind)]
     if not kinds:
         kinds = ["text", "links", "fields"]
-    with connected_tab(arguments.port, arguments.tab) as page:
+    with connected_tab(arguments.port, arguments.tab, viewport=arguments.viewport) as page:
         root = resolve_target_frame(page, arguments.frame) if page is not None else None
         if root is None:
             if page is not None:
@@ -141,4 +142,5 @@ def register(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) ->
     parser.add_argument(
         "--frame", default="auto", help="frame index, URL substring, or 'auto' (top frame)"
     )
+    add_viewport_argument(parser)
     parser.set_defaults(func=handle)

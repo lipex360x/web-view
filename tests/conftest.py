@@ -123,7 +123,7 @@ def make_fake_frame(
     )
 
 
-def _browser_executable(bundled_path: str) -> str:
+def browser_executable(bundled_path: str) -> str:
     configured = os.environ.get("WEB_VIEW_TEST_CHROME")
     if configured:
         return configured
@@ -138,7 +138,7 @@ def _browser_executable(bundled_path: str) -> str:
 @pytest.fixture
 def browser_page() -> Iterator[Any]:
     with sync_playwright() as playwright:
-        executable = _browser_executable(playwright.chromium.executable_path)
+        executable = browser_executable(playwright.chromium.executable_path)
         if not Path(executable).is_file():
             pytest.skip("Chrome is unavailable; set WEB_VIEW_TEST_CHROME to its executable")
         browser = playwright.chromium.launch(executable_path=executable, headless=True)

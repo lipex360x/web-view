@@ -9,6 +9,28 @@ All notable changes to this project will be documented in this file. The format 
 - Consolidate project instructions for coding agents in `AGENTS.md`.
 - Document the release policy and reconstruct historical release notes.
 
+## [0.18.0] - 2026-12-13
+
+### Added
+
+- `--viewport <width>x<height>` on `snap`, `eval`, `inspect`, `state`, `wait`,
+  and every `do` verb sets the page size in CSS pixels for that command, for
+  example `web-view snap phone --image --viewport 360x740`. It applies before
+  the command reads or acts, and the browser window does not change.
+
+### Changed
+
+- The `resize` help gives the minimum window width of Chrome, 500 pixels, for a
+  visible and for a headless Chrome.
+
+### Removed
+
+- **Breaking:** `resize --viewport`. Chrome dropped the page size when the
+  command ended, so no later command could see it. The flag now fails and names
+  the new option. Replace `web-view resize --width 360 --height 740 --viewport`
+  with `--viewport 360x740` on each command that reads or acts on the page.
+  `resize` without the flag still resizes the window.
+
 ## [0.17.1] - 2026-12-13
 
 ### Fixed

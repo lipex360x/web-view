@@ -16,7 +16,7 @@ For guided browsing, list existing instances first, then reuse a suitable visibl
 ## Local installation
 
 - Executable: `/Users/lipex360/.local/bin/web-view`. Examples below use `web-view`; use the absolute path if PATH does not resolve it.
-- This guide was checked against version **0.16.0**. Do not run help for every new conversation or every routine command. Consult `web-view <command> -h` (or `web-view do <verb> -h`) for an unfamiliar option, a syntax error, or a version mismatch. Use `web-view --version` when investigating compatibility.
+- This guide was checked against version **0.18.0**. Do not run help for every new conversation or every routine command. Consult `web-view <command> -h` (or `web-view do <verb> -h`) for an unfamiliar option, a syntax error, or a version mismatch. Use `web-view --version` when investigating compatibility.
 - Install the bundled skill with `web-view install skill` (Codex, global by default). Use `--agent claude`, `--scope local`, or `--target <parent-skills-directory>` when needed. Re-run with `--force` after upgrading to refresh an installed copy; existing files are backed up. Maintain this skill in the web-view repository at `src/web_view/skill/`; installed copies are snapshots.
 - CLI installation uses a uv tool environment. Python imports in another interpreter are not automatically available. Prefer the CLI for browser tasks; do not install dependencies just to reproduce CLI functionality.
 
@@ -89,6 +89,18 @@ Prefer ARIA role/name targets taken from the current snapshot. Use CSS selectors
 
 Use valid CSS for `--selector`: `:hidden` is not a CSS pseudo-class. `[hidden]` matches an element that actually has the `hidden` attribute; elements can also be hidden in other ways, so do not assume that selector matches every hidden element. Inspect the target and use a known selector. An accessibility snapshot may omit hidden elements.
 
+## Responsive checks
+
+Add `--viewport <width>x<height>` (CSS pixels) to `snap`, `eval`, `inspect`, `state`, `wait`, or any `do` verb to run that command on a page of that size. The window does not change:
+
+```bash
+web-view snap phone --image --viewport 390x844 --port 9333 --destination-dir /tmp/web-view-captures
+web-view eval --js 'document.documentElement.scrollWidth > innerWidth' --viewport 390x844 --port 9333
+web-view do click --role button --name "Menu" --viewport 390x844 --port 9333
+```
+
+The size lasts for one command, so repeat the option on every command of the check, including the verification after an action. Between commands the page returns to the window size and receives `resize` events, so state that depends on the width, such as an open mobile menu, may be lost. Only the size changes: touch, the mobile user agent, and the device pixel ratio of a phone are not emulated.
+
 ## Interactions
 
 ```bash
@@ -100,7 +112,7 @@ web-view do hover --selector "#menu" --port 9333
 web-view do scroll-into-view --selector "#footer" --port 9333
 ```
 
-Other available verbs are `dblclick`, `right-click`, `upload`, and `drag`; read their per-verb help when needed for additional arguments. Common element-action options include `--port`, `--tab`, `--frame`, `--timeout`, and `--quiet`/`-q`. `scroll-into-view` ignores the timeout option; `press` and `drag` have different targeting arguments from ordinary element actions.
+Other available verbs are `dblclick`, `right-click`, `upload`, and `drag`; read their per-verb help when needed for additional arguments. Common element-action options include `--port`, `--tab`, `--frame`, `--timeout`, `--viewport`, and `--quiet`/`-q`. `scroll-into-view` ignores the timeout option; `press` and `drag` have different targeting arguments from ordinary element actions.
 
 Action timeouts return a concise error and nonzero status. Use that result first; request the full traceback only when it is needed to diagnose the problem. For the full traceback and Playwright call log, put `--debug` before the verb, for example `web-view do --debug click --role button --name Missing --timeout 1`. Unexpected errors still show their traceback.
 
@@ -119,7 +131,7 @@ web-view eval --js-file /tmp/check-page.js --port 9333 --frame 0
 ## Windows, tabs, downloads, and cleanup
 
 ```bash
-web-view resize --width 390 --height 844 --viewport --port 9333
+web-view resize --width 1280 --height 720 --port 9333
 web-view tab new --port 9333
 web-view tab switch --tab localhost:3000 --port 9333
 web-view tab close --tab localhost:3000 --port 9333
@@ -127,7 +139,7 @@ web-view download --url 'https://example.com/report.pdf' --out /tmp/report.pdf -
 web-view stop --port 9333
 ```
 
-- `resize` normally changes the visible OS window; `--viewport` changes only the page viewport and is useful for responsive checks. The viewport override lasts until document reload, so apply it after navigation when testing the current page.
+- `resize` changes the OS window. Chrome does not go below a window width of 500 pixels, visible or headless; use `--viewport` for a narrower page (see Responsive checks). `resize --viewport` no longer exists.
 - `tab new` opens `about:blank` by default; `tab close` requires `--tab`; `tab switch` brings the chosen tab to the front.
 - `download` reuses the browser context's cookies. It prints HTTP status and saved byte count; a non-2xx status is an error. Use it only for resources within the user's requested task.
 - `stop` terminates the chosen Chrome instance. Target an explicit port during cleanup to avoid stopping another task's browser.

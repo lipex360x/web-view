@@ -11,8 +11,8 @@ Two helpers, two different mental models:
   set_viewport(page, width=W, height=H)
     Overrides the page-rendering viewport via Playwright's
     `page.set_viewport_size`. Does not touch the OS window — only the
-    canvas the page draws on. Persists per-page until the document
-    reloads.
+    canvas the page draws on. Lasts until the connection closes, also
+    across navigations: Chrome drops it when `cdp.connect` exits.
 """
 
 from __future__ import annotations
@@ -42,5 +42,8 @@ def set_window_size(page: Any, *, width: int, height: int) -> None:
 
 
 def set_viewport(page: Any, *, width: int, height: int) -> None:
-    """Override the rendering viewport size for `page` (Playwright)."""
+    """Override the rendering viewport size for `page` (Playwright).
+
+    The override ends with the connection that `page` belongs to.
+    """
     page.set_viewport_size({"width": width, "height": height})

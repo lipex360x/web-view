@@ -12,12 +12,13 @@ from .._shared import (
     print_no_frame_found,
     resolve_target_frame,
 )
+from .._viewport import add_viewport_argument
 
 DEFAULT_TIMEOUT_SECONDS = 15.0
 
 
 def add_runtime_arguments(parser: argparse.ArgumentParser) -> None:
-    """Attach `--port`, `--tab`, `--timeout`, `--quiet` (shared by every verb)."""
+    """Attach the targeting, `--timeout`, `--quiet` and `--viewport` options of a verb."""
     parser.add_argument(
         "--port",
         type=int,
@@ -46,6 +47,7 @@ def add_runtime_arguments(parser: argparse.ArgumentParser) -> None:
         action="store_true",
         help="suppress the success ack on stdout",
     )
+    add_viewport_argument(parser)
 
 
 def add_addressing_arguments(parser: argparse.ArgumentParser) -> None:
@@ -127,7 +129,7 @@ def run_addressed_verb(
     addressing = resolve_addressing(arguments)
     if addressing is None:
         return 1
-    with connected_tab(arguments.port, arguments.tab) as page:
+    with connected_tab(arguments.port, arguments.tab, viewport=arguments.viewport) as page:
         if page is None:
             return 1
         root = resolve_target_frame(page, arguments.frame, probe=addressing_probe(addressing))

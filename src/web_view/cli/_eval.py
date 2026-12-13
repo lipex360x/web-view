@@ -14,6 +14,7 @@ from ._shared import (
     print_no_frame_found,
     resolve_target_frame,
 )
+from ._viewport import add_viewport_argument
 
 
 def _resolve_expression(arguments: argparse.Namespace) -> str | None:
@@ -41,7 +42,7 @@ def handle(arguments: argparse.Namespace) -> int:
     except json.JSONDecodeError as error:
         print(f"error: invalid --argument JSON: {error}", file=sys.stderr)
         return 1
-    with connected_tab(arguments.port, arguments.tab) as page:
+    with connected_tab(arguments.port, arguments.tab, viewport=arguments.viewport) as page:
         if page is None:
             return 1
         root = resolve_target_frame(page, arguments.frame)
@@ -68,6 +69,7 @@ Examples:
   web-view eval --js "[...document.querySelectorAll('video')].map(v => v.currentSrc)"
   web-view eval --js-file ./find-media.js --frame index_lms
   web-view eval --js-file ./inspect.js --argument '{"selector":"button"}'
+  web-view eval --js innerWidth --viewport 360x740
   echo "document.title" | web-view eval --js -
   cat ./find-media.js | web-view eval --js - --frame index_lms
 
@@ -81,6 +83,7 @@ of `unique:<substring>` requires exactly one URL match.
 The result is printed to stdout as JSON. A result that cannot be serialised
 to JSON prints a structured error to stderr and exits 1. `--frame` targets a
 frame (index, URL substring, or 'auto'; default 'auto', the top frame).
+`--viewport` sets the page size for this command only.
 """
 
 
@@ -123,4 +126,5 @@ def register(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) ->
         default="auto",
         help="target frame: index (0 is the top frame), URL substring, or 'auto' (default)",
     )
+    add_viewport_argument(parser)
     parser.set_defaults(func=handle)

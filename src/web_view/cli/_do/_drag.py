@@ -11,6 +11,7 @@ from .._shared import (
     print_no_frame_found,
     resolve_target_frame,
 )
+from .._viewport import add_viewport_argument
 from ._shared import addressing_probe
 
 
@@ -34,7 +35,7 @@ def handle(arguments: argparse.Namespace) -> int:
             file=sys.stderr,
         )
         return 1
-    with connected_tab(arguments.port, arguments.tab) as page:
+    with connected_tab(arguments.port, arguments.tab, viewport=arguments.viewport) as page:
         if page is None:
             return 1
         root = resolve_target_frame(page, arguments.frame, probe=addressing_probe(source))
@@ -95,4 +96,5 @@ def register(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) ->
         help="upper bound in seconds (default 15); use 'web-view do --debug drag' for details",
     )
     parser.add_argument("--quiet", "-q", action="store_true", help="suppress success ack on stdout")
+    add_viewport_argument(parser)
     parser.set_defaults(func=handle)

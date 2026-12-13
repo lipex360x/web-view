@@ -37,6 +37,8 @@ Common options:
   --frame <F>     index (0 is the top frame), URL substring, or 'auto'
   --timeout <s>   upper bound in seconds (default 15; ignored by scroll-into-view)
   --quiet / -q    suppress the success ack on stdout
+  --viewport <width>x<height>
+                  page size in CSS pixels for this command only (e.g. 360x740)
   --debug         show the full timeout traceback (before the verb)
 
 Frame targeting (all verbs except `press`):
@@ -48,6 +50,13 @@ Frame targeting (all verbs except `press`):
 
   web-view do click --role button --name "ENTER"            # auto-find frame
   web-view do click --role radio --name "Option B" --frame index_lms
+
+Page size:
+  The page returns to the window size when the command ends, so pass
+  --viewport to each command of a responsive check. A menu opened at a narrow
+  size can close when the page gets wider again.
+
+  web-view do click --role button --name "Menu" --viewport 360x740
 
 See `web-view do <verb> -h` for per-verb examples.
 """

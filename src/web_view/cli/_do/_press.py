@@ -7,6 +7,7 @@ import sys
 
 from ... import cdp
 from .._shared import connected_tab
+from .._viewport import add_viewport_argument
 
 
 def _parse_keys(raw: str) -> tuple[str, ...]:
@@ -18,7 +19,7 @@ def handle(arguments: argparse.Namespace) -> int:
     if not keys:
         print("error: --keys must list at least one key", file=sys.stderr)
         return 1
-    with connected_tab(arguments.port, arguments.tab) as page:
+    with connected_tab(arguments.port, arguments.tab, viewport=arguments.viewport) as page:
         if page is None:
             return 1
         cdp.press(page, *keys)
@@ -54,4 +55,5 @@ def register(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) ->
     parser.add_argument("--port", type=int, default=None, help="CDP port (optional)")
     parser.add_argument("--tab", default=None, help="target tab: index or URL substring")
     parser.add_argument("--quiet", "-q", action="store_true", help="suppress success ack on stdout")
+    add_viewport_argument(parser)
     parser.set_defaults(func=handle)
