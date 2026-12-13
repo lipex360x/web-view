@@ -81,8 +81,12 @@ Use `--argument` to pass a JSON value to a function expression. A tab selector
 of `unique:<substring>` requires exactly one URL match.
 
 The result is printed to stdout as JSON. A result that cannot be serialised
-to JSON prints a structured error to stderr and exits 1. `--frame` targets a
-frame (index, URL substring, or 'auto'; default 'auto', the top frame).
+to JSON, such as a Date, prints a structured error to stderr and exits 1. A
+DOM node is not an error: it prints the string "ref: <Node>" and exits 0, so
+return plain values from it.
+
+`--frame` targets a frame (index, URL substring, or 'auto'; default 'auto',
+the top frame).
 `--viewport` sets the page size for this command only.
 """
 
