@@ -9,6 +9,17 @@ All notable changes to this project will be documented in this file. The format 
 - Consolidate project instructions for coding agents in `AGENTS.md`.
 - Document the release policy and reconstruct historical release notes.
 
+## [0.19.1] - 2026-12-13
+
+### Fixed
+
+- Correct two texts that did not match the code. No command changes its
+  behavior.
+  - `eval -h`, the bundled skill and the README say that a DOM node prints the
+    string `"ref: <Node>"` and exits 0. A result such as a `Date` is an error.
+  - The `cdp.set_cookie` example in the README uses `domain`. With `target_url`
+    the call failed.
+
 ## [0.19.0] - 2026-12-13
 
 ### Added

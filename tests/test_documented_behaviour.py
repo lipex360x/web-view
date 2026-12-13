@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ast
 from importlib import metadata
 from importlib.resources import files
 from pathlib import Path
@@ -9,6 +10,7 @@ from typing import Any
 
 import pytest
 
+from web_view import cdp
 from web_view.cli import main
 
 
@@ -53,6 +55,23 @@ def test_do_help_gives_the_limits_of_automatic_frames_and_timeouts(capsys: Any) 
 
 def test_drag_help_points_to_a_call_that_takes_selectors(capsys: Any) -> None:
     assert "page.drag_and_drop" in _help(capsys, "do", "drag")
+
+
+def test_readme_cookie_example_adds_the_cookie(browser_page: Any) -> None:
+    examples = [line for line in _readme().splitlines() if line.startswith("cdp.set_cookie(")]
+    assert len(examples) == 1
+    call = ast.parse(examples[0], mode="eval").body
+    assert isinstance(call, ast.Call)
+    options = {str(keyword.arg): ast.literal_eval(keyword.value) for keyword in call.keywords}
+    cdp.set_cookie(browser_page.context, **options)
+    cookies = cdp.get_cookies(browser_page.context, urls=["https://example.com"])
+    assert [(cookie["name"], cookie["value"]) for cookie in cookies] == [("session", "abc")]
+
+
+def test_documents_give_the_eval_result_of_a_dom_node(browser_page: Any, capsys: Any) -> None:
+    assert cdp.evaluate(browser_page, "document.body") == "ref: <Node>"
+    for text in (_help(capsys, "eval"), _skill(), _readme()):
+        assert "ref: <Node>" in text
 
 
 def test_readme_reference_lists_perf_and_the_eval_argument() -> None:
