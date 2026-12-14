@@ -62,6 +62,8 @@ DATA = {
         "(() => { const one = {a: 1}; return [one, one] })()",
         '[{"a": 1}, {"a": 1}]',
     ),
+    "map": ("new Map([[1, 2]])", "{}"),
+    "set": ("[new Set([1])]", "[{}]"),
     "to-json": ("new (class { toJSON() { return {a: 1} } })()", '{"a": 1}'),
     "throwing-getter": ("({a: 1, get b() { throw new Error('no') }})", '{"a": 1}'),
     "arrow": ("() => 1 + 1", "2"),
