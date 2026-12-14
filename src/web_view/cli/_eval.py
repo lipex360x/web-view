@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 from typing import cast
 
-from .. import cdp
+from ..cdp._evaluate import evaluate_data
 from ._shared import (
     connected_tab,
     print_no_frame_found,
@@ -49,16 +49,11 @@ def handle(arguments: argparse.Namespace) -> int:
         if root is None:
             print_no_frame_found(arguments.frame)
             return 1
-        result = (
-            cdp.evaluate(root, expression, argument)
-            if arguments.argument is not None
-            else cdp.evaluate(root, expression)
-        )
-    try:
-        rendered = json.dumps(result)
-    except TypeError:
-        print("error: eval result is not JSON-serialisable", file=sys.stderr)
-        return 1
+        try:
+            rendered = json.dumps(evaluate_data(root, expression, argument), allow_nan=False)
+        except (TypeError, ValueError):
+            print("error: eval result is not JSON-serialisable", file=sys.stderr)
+            return 1
     print(rendered)
     return 0
 
@@ -80,10 +75,10 @@ are easier to keep in a file or pipe in than to quote inline.
 Use `--argument` to pass a JSON value to a function expression. A tab selector
 of `unique:<substring>` requires exactly one URL match.
 
-The result is printed to stdout as JSON. A result that cannot be serialised
-to JSON, such as a Date, prints a structured error to stderr and exits 1. A
-DOM node is not an error: it prints the string "ref: <Node>" and exits 0, so
-return plain values from it.
+The result is printed to stdout as JSON. A result that is not plain JSON data
+prints an error to stderr, nothing to stdout, and exits 1: a DOM node, NaN,
+Infinity, -Infinity or a Date, also inside an object or an array. Return plain
+values from a node, such as its textContent. `undefined` prints null.
 
 `--frame` targets a frame (index, URL substring, or 'auto'; default 'auto',
 the top frame).

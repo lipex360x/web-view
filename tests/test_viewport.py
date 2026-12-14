@@ -1,20 +1,17 @@
 from __future__ import annotations
 
 import json
-import socket
-from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
 import pytest
 from playwright.sync_api import Error as PlaywrightError
-from playwright.sync_api import sync_playwright
 
 from web_view import cdp
 from web_view.cli import main
 from web_view.cli._shared import connected_tab
 
-from .conftest import FakeInstance, browser_executable, make_fake_page
+from .conftest import FakeInstance, make_fake_page
 
 NARROW = ["--viewport", "360x740"]
 PAGE = """<!doctype html>
@@ -58,33 +55,6 @@ COMMANDS = [
     ["do", "press", "--keys", "Enter"],
     *(["do", *verb] for verb in ELEMENT_VERBS),
 ]
-
-
-def _free_port() -> int:
-    with socket.socket() as listener:
-        listener.bind(("127.0.0.1", 0))
-        return int(listener.getsockname()[1])
-
-
-@pytest.fixture(scope="module")
-def chrome_port(tmp_path_factory: pytest.TempPathFactory) -> Iterator[int]:
-    with sync_playwright() as playwright:
-        executable = browser_executable(playwright.chromium.executable_path)
-    if not Path(executable).is_file():
-        pytest.skip("Chrome is unavailable; set WEB_VIEW_TEST_CHROME to its executable")
-    port = _free_port()
-    process = cdp.start_chrome(
-        port=port,
-        user_data_dir=tmp_path_factory.mktemp("profile"),
-        headless=True,
-        window_size=(1200, 800),
-        binary=executable,
-    )
-    try:
-        yield port
-    finally:
-        cdp.stop_chrome(process=process)
-        process.wait(timeout=15)
 
 
 @pytest.fixture

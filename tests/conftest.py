@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import contextlib
 import os
+import socket
 from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
@@ -146,6 +147,33 @@ def browser_page() -> Iterator[Any]:
             yield browser.new_page()
         finally:
             browser.close()
+
+
+def _free_port() -> int:
+    with socket.socket() as listener:
+        listener.bind(("127.0.0.1", 0))
+        return int(listener.getsockname()[1])
+
+
+@pytest.fixture(scope="module")
+def chrome_port(tmp_path_factory: pytest.TempPathFactory) -> Iterator[int]:
+    with sync_playwright() as playwright:
+        executable = browser_executable(playwright.chromium.executable_path)
+    if not Path(executable).is_file():
+        pytest.skip("Chrome is unavailable; set WEB_VIEW_TEST_CHROME to its executable")
+    port = _free_port()
+    process = cdp_module.start_chrome(
+        port=port,
+        user_data_dir=tmp_path_factory.mktemp("profile"),
+        headless=True,
+        window_size=(1200, 800),
+        binary=executable,
+    )
+    try:
+        yield port
+    finally:
+        cdp_module.stop_chrome(process=process)
+        process.wait(timeout=15)
 
 
 class FakeContext:
@@ -365,6 +393,7 @@ def fake_cdp(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
     monkeypatch.setattr(cdp_module, "close_tab", _make_close_tab(state))
     monkeypatch.setattr(cdp_module, "switch_to_tab", _make_switch_to_tab(state))
     monkeypatch.setattr(cdp_module, "evaluate", _make_evaluate(state), raising=False)
+    monkeypatch.setattr("web_view.cli._eval.evaluate_data", _make_evaluate(state))
     monkeypatch.setattr(
         cdp_module, "download_resource", _make_download_resource(state), raising=False
     )

@@ -73,10 +73,11 @@ def test_readme_cookie_example_adds_the_cookie(browser_page: Any, scope: str) ->
     assert [(cookie["name"], cookie["value"]) for cookie in cookies] == [("session", "abc")]
 
 
-def test_documents_give_the_eval_result_of_a_dom_node(browser_page: Any, capsys: Any) -> None:
-    assert cdp.evaluate(browser_page, "document.body") == "ref: <Node>"
+def test_documents_say_a_dom_node_is_an_eval_error(capsys: Any) -> None:
     for text in (_help(capsys, "eval"), _skill(), _readme()):
-        assert "ref: <Node>" in text
+        assert "ref: <Node>" not in text
+        assert "is not plain JSON data" in text
+        assert "a DOM node, " in text
 
 
 def test_readme_reference_lists_perf_and_the_eval_argument() -> None:
