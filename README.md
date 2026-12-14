@@ -550,7 +550,9 @@ cookies and follows redirects. Both functions load the complete body into memory
 
 ```python
 cookies = cdp.get_cookies(context, urls=["https://example.com"])
+# scope a cookie by domain (path is optional, "/" by default) or by target_url alone
 cdp.set_cookie(context, name="session", value="abc", domain="example.com")
+cdp.set_cookie(context, name="session", value="abc", target_url="https://example.com")
 cdp.clear_cookies(context)
 
 ls = cdp.get_storage(page, kind="local")

@@ -57,8 +57,13 @@ def test_drag_help_points_to_a_call_that_takes_selectors(capsys: Any) -> None:
     assert "page.drag_and_drop" in _help(capsys, "do", "drag")
 
 
-def test_readme_cookie_example_adds_the_cookie(browser_page: Any) -> None:
-    examples = [line for line in _readme().splitlines() if line.startswith("cdp.set_cookie(")]
+@pytest.mark.parametrize("scope", ["domain", "target_url"])
+def test_readme_cookie_example_adds_the_cookie(browser_page: Any, scope: str) -> None:
+    examples = [
+        line
+        for line in _readme().splitlines()
+        if line.startswith("cdp.set_cookie(") and f"{scope}=" in line
+    ]
     assert len(examples) == 1
     call = ast.parse(examples[0], mode="eval").body
     assert isinstance(call, ast.Call)
