@@ -20,16 +20,17 @@ _DATA_SCRIPT = r"""async ({expression, argument}) => {
     return read(() => { document.contains(value); return true; }) === true;
   };
   const visited = new Set();
-  const holdsBrowserObject = value => {
+  const deepest = 1000;
+  const isNotData = (value, depth = 0) => {
     if (!value || typeof value !== "object" || visited.has(value)) return false;
     visited.add(value);
-    if (isBrowserObject(value)) return true;
-    if (Array.isArray(value)) return value.some(item => holdsBrowserObject(item));
+    if (depth > deepest || isBrowserObject(value)) return true;
+    if (Array.isArray(value)) return value.some(item => isNotData(item, depth + 1));
     const keys = Object.keys(value);
-    if (!keys.length) return holdsBrowserObject(read(() => value.toJSON()));
-    return keys.some(key => holdsBrowserObject(read(() => value[key])));
+    if (!keys.length) return isNotData(read(() => value.toJSON()), depth + 1);
+    return keys.some(key => isNotData(read(() => value[key]), depth + 1));
   };
-  try { return holdsBrowserObject(result) ? null : [result]; } catch { return null; }
+  try { return isNotData(result) ? null : [result]; } catch { return null; }
 }"""
 
 

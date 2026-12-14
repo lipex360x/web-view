@@ -42,6 +42,11 @@ OTHERS = {
     "date": "new Date()",
     "cycle": "(() => { const loop = {}; loop.self = loop; return loop })()",
     "endless": "(() => { const grow = () => ({get next() { return grow() }}); return grow() })()",
+    "endless-with-deep-getters": """(() => {
+      const spend = count => count && spend(count - 1);
+      const grow = () => ({get next() { spend(3000); return grow() }});
+      return grow();
+    })()""",
 }
 DATA = {
     "title": ("document.title", '"Result"'),
