@@ -21,18 +21,26 @@ def set_cookie(
     value: str,
     target_url: str | None = None,
     domain: str | None = None,
-    path: str = "/",
+    path: str | None = None,
     expires: float | None = None,
     http_only: bool = False,
     secure: bool = False,
     same_site: str | None = None,
 ) -> None:
-    """Add a single cookie. Either `target_url` or (`domain` + `path`) must be set."""
-    cookie: dict[str, Any] = {"name": name, "value": value, "path": path}
-    if target_url is not None:
+    """Add a single cookie, scoped by `target_url` alone or by `domain`.
+
+    With `target_url`, the cookie gets the domain and the path of that URL.
+    With `domain`, `path` is optional and defaults to `/`. Any other combination
+    raises `ValueError`.
+    """
+    cookie: dict[str, Any] = {"name": name, "value": value}
+    if target_url is not None and domain is None and path is None:
         cookie["url"] = target_url
-    if domain is not None:
+    elif domain is not None and target_url is None:
         cookie["domain"] = domain
+        cookie["path"] = "/" if path is None else path
+    else:
+        raise ValueError("pass either target_url alone, or domain with an optional path")
     if expires is not None:
         cookie["expires"] = expires
     if http_only:

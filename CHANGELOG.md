@@ -9,6 +9,18 @@ All notable changes to this project will be documented in this file. The format 
 - Consolidate project instructions for coding agents in `AGENTS.md`.
 - Document the release policy and reconstruct historical release notes.
 
+## [0.19.2] - 2026-12-14
+
+### Fixed
+
+- `cdp.set_cookie` works with `target_url`. The call always sent a path, so
+  Playwright refused every call with a URL. The default of `path` is now "not
+  given": a cookie with `domain` and no `path` still gets the path `/`.
+- `cdp.set_cookie` raises a `ValueError` that names the two valid options when
+  the call has `target_url` together with `path` or `domain`, or has neither
+  `target_url` nor `domain`. Before, these calls failed with an error from
+  Playwright.
+
 ## [0.19.1] - 2026-12-13
 
 ### Fixed
