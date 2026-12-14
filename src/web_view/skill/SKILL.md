@@ -16,7 +16,7 @@ For guided browsing, list existing instances first, then reuse a suitable visibl
 ## Local installation
 
 - Executable: `~/.local/bin/web-view` (the uv tool default). Examples below use `web-view`; use the absolute path if PATH does not resolve it.
-- This guide was checked against version **0.19.2**. Do not run help for every new conversation or every routine command. Consult `web-view <command> -h` (or `web-view do <verb> -h`) for an unfamiliar option, a syntax error, or a version mismatch. Use `web-view --version` when investigating compatibility.
+- This guide was checked against version **0.20.0**. Do not run help for every new conversation or every routine command. Consult `web-view <command> -h` (or `web-view do <verb> -h`) for an unfamiliar option, a syntax error, or a version mismatch. Use `web-view --version` when investigating compatibility.
 - Install the bundled skill with `web-view install skill` (Codex, global by default). Use `--agent claude`, `--scope local`, or `--target <parent-skills-directory>` when needed. Re-run with `--force` after upgrading to refresh an installed copy; existing files are backed up. Maintain this skill in the web-view repository at `src/web_view/skill/`; installed copies are snapshots.
 - CLI installation uses a uv tool environment. Python imports in another interpreter are not automatically available. Prefer the CLI for browser tasks; do not install dependencies just to reproduce CLI functionality.
 
@@ -126,7 +126,7 @@ web-view eval --js '({url: location.href, ready: document.readyState})' --port 9
 web-view eval --js-file /tmp/check-page.js --port 9333 --frame 0
 ```
 
-`eval` accepts exactly one source: `--js '<expression>'`, `--js -` (stdin), or `--js-file <path>`. It prints JSON and fails if the result cannot be serialized, such as a `Date`. Return plain values or objects rather than DOM nodes: a node prints the string `"ref: <Node>"` with a zero exit status, not an error. Prefer normal UI interactions for user-flow tests; use evaluation for focused inspection or behavior the task actually requires. For complex expressions, use a file or a safely quoted heredoc to avoid shell expansion. Do not dump cookies, browser storage, or unrelated page data.
+`eval` accepts exactly one source: `--js '<expression>'`, `--js -` (stdin), or `--js-file <path>`. It prints JSON. A result that is not plain JSON data is an error with exit status 1 and no stdout: a DOM node, `NaN`, `Infinity`, `-Infinity` or a `Date`, also inside an object or an array. Return plain values or objects rather than DOM nodes. Prefer normal UI interactions for user-flow tests; use evaluation for focused inspection or behavior the task actually requires. For complex expressions, use a file or a safely quoted heredoc to avoid shell expansion. Do not dump cookies, browser storage, or unrelated page data.
 
 ## Windows, tabs, downloads, and cleanup
 

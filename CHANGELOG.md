@@ -9,6 +9,23 @@ All notable changes to this project will be documented in this file. The format 
 - Consolidate project instructions for coding agents in `AGENTS.md`.
 - Document the release policy and reconstruct historical release notes.
 
+## [0.20.0] - 2026-12-14
+
+### Changed
+
+- **Breaking:** `web-view eval` fails when the result is not plain JSON data: a
+  DOM node, a window, `NaN`, `Infinity` or `-Infinity`, also inside an object or
+  an array. It prints nothing to stdout, prints
+  `error: eval result is not JSON-serialisable` to stderr and exits 1. Before, a
+  node printed the string `"ref: <Node>"` and the numbers printed text that is
+  not valid JSON, with exit status 0. A real string `ref: <Node>` still prints,
+  and `undefined` still prints `null`. `cdp.evaluate` does not change.
+
+### Fixed
+
+- `web-view eval` prints the same error for an object that contains itself.
+  Before, it printed a traceback.
+
 ## [0.19.2] - 2026-12-14
 
 ### Fixed
