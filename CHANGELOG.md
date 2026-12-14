@@ -9,6 +9,23 @@ All notable changes to this project will be documented in this file. The format 
 - Consolidate project instructions for coding agents in `AGENTS.md`.
 - Document the release policy and reconstruct historical release notes.
 
+## [0.20.1] - 2026-12-14
+
+### Fixed
+
+- Correct the help texts, the bundled skill and the README where they did not
+  match the code. No command changes its behavior.
+  - `eval` prints `{}` for a `Map` or a `Set`, without an error. The texts said
+    that every result that is not plain JSON data is an error.
+  - `navigate -h` and `snap -h` say what happens without a running Chrome: the
+    command prints how to start one, not a list of ports.
+  - `do scroll-into-view -h` says that an element with `display: none` fails
+    after up to 30 seconds.
+  - The CLI reference in the README does not show 9222 as the default port of
+    `navigate` and `snap`. They have no default port.
+  - The README says that every command that needs a running Chrome prints
+    guidance when there is none.
+
 ## [0.20.0] - 2026-12-14
 
 ### Changed

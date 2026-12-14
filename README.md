@@ -359,10 +359,10 @@ web-view --version | -v           # print the installed version and exit
 web-view start    [--port 9222] [--user-data-dir DIR] [--headless] [--url URL]
                   [--window-size WxH]              # default 1920x1080
 web-view list
-web-view navigate --url URL [--port 9222] [--tab <index|substring> | --new-tab]
+web-view navigate --url URL [--port PORT] [--tab <index|substring> | --new-tab]
 web-view stop     [--port PORT]   # omit --port when exactly one instance is running
 web-view snap     [slug]          # slug defaults to "snap"
-                  [--port 9222] [--url-contains STR | --tab T] [--destination-dir DIR]
+                  [--port PORT] [--url-contains STR | --tab T] [--destination-dir DIR]
                   [--no-frames] [--image | --stdout] [--max-chars N]
                   [--selector CSS]... [--role R --name N]... [--padding N|H,V]
                   [--region x=,y=,width=,height=]  # crop options need --image
@@ -407,7 +407,7 @@ web-view issue check FILE --type defect|capability # form of an issue body
 
 `web-view navigate` reuses an existing CDP Chrome. Without `--tab` / `--new-tab` it targets the first tab (the same tab `start --url` would touch). `--tab` accepts either a 0-based index (negatives count from the end) or a URL substring; `--new-tab` opens a fresh tab instead. The two flags are mutually exclusive.
 
-`web-view snap` prints one absolute YAML path by default. With `--image`, it prints two absolute paths (PNG then ARIA YAML), composable with `head`, `xargs`, etc. Missing pre-conditions (no CDP Chrome on the given port, multiple instances when `--port` is omitted) produce structured guidance on stderr instead of raw Playwright tracebacks — this applies to `snap`, `stop`, `navigate`, and every `do <verb>`.
+`web-view snap` prints one absolute YAML path by default. With `--image`, it prints two absolute paths (PNG then ARIA YAML), composable with `head`, `xargs`, etc. Missing pre-conditions (no CDP Chrome on the given port, multiple instances when `--port` is omitted) produce structured guidance on stderr instead of raw Playwright tracebacks — this applies to every command that needs a running Chrome.
 
 By default the ARIA YAML recurses into same-origin iframes: each `- iframe` leaf is expanded in place, with the child frame's accessibility tree inlined under the node and labelled with the frame URL. This makes content rendered inside an iframe (SCORM / HTML5 courses, embedded players) visible to the structured snapshot instead of stopping at a bare `- iframe`. Cross-origin frames are annotated `- iframe (cross-origin, not captured)` so the omission is explicit rather than silent. Frames without a URL of their own (`srcdoc`, `about:blank`) count as same-origin. A same-origin frame that cannot be read within 5 seconds, such as an SVG document, is marked `- iframe "<url>" (could not be read, not captured)` and the rest of the tree is kept. Pass `--no-frames` for the legacy top-frame-only output.
 
@@ -419,7 +419,7 @@ To act on an element inside an iframe (SCORM / HTML5 courses, embedded players),
 
 `web-view tab <verb>` manages the tab lifecycle as a thin pass-through to the library's `cdp.open_tab` / `cdp.close_tab` / `cdp.switch_to_tab` helpers. `tab new` opens a fresh tab (`about:blank` unless `--url` is given) and is the preferred form for new code over `navigate --new-tab` (which keeps working). `tab close` requires `--tab` on purpose: closing is destructive, so there is no implicit "first tab" default that could discard a logged-in session by accident. `tab switch` is non-destructive and therefore defaults to the first tab when `--tab` is omitted. Tab selection mirrors `navigate`: a 0-based index (negatives count from the end) or a URL substring.
 
-`web-view eval` runs a JavaScript expression in a tab (or a chosen frame via `--frame`) and prints the result to stdout as JSON, so it composes with `jq` and friends. It is the escape hatch for anything the structured verbs do not cover (reading `currentSrc` off every `<video>`, pulling computed styles, scraping a value). A result that is not plain JSON data prints an error to stderr, nothing to stdout, and exits 1: a DOM node, `NaN`, `Infinity`, `-Infinity` or a `Date`, also inside an object or an array. Return plain values from a node, such as its `textContent`. `undefined` prints `null`. The expression comes from exactly one source: inline `--js "<expr>"`, `--js -` to read it from stdin (`echo "document.title" | web-view eval --js -`), or `--js-file <path>` to read it from a file (`web-view eval --js-file ./find-media.js --frame index_lms`). `--js` and `--js-file` are mutually exclusive; a missing `--js-file` errors on stderr and exits 1. Keeping multi-line scripts in a file or piping them in avoids the shell-quoting pain of inline JS.
+`web-view eval` runs a JavaScript expression in a tab (or a chosen frame via `--frame`) and prints the result to stdout as JSON, so it composes with `jq` and friends. It is the escape hatch for anything the structured verbs do not cover (reading `currentSrc` off every `<video>`, pulling computed styles, scraping a value). A result that is not plain JSON data prints an error to stderr, nothing to stdout, and exits 1: a DOM node, `NaN`, `Infinity`, `-Infinity` or a `Date`, also inside an object or an array. Return plain values from a node, such as its `textContent`. `undefined` prints `null`. The content of some objects is lost without an error: a `Map` or a `Set` prints `{}`, so convert it first, for example with `Array.from(value)`. The expression comes from exactly one source: inline `--js "<expr>"`, `--js -` to read it from stdin (`echo "document.title" | web-view eval --js -`), or `--js-file <path>` to read it from a file (`web-view eval --js-file ./find-media.js --frame index_lms`). `--js` and `--js-file` are mutually exclusive; a missing `--js-file` errors on stderr and exits 1. Keeping multi-line scripts in a file or piping them in avoids the shell-quoting pain of inline JS.
 
 Reusable JavaScript function expressions can take a JSON argument without
 generating a new script for each invocation:

@@ -78,7 +78,9 @@ of `unique:<substring>` requires exactly one URL match.
 The result is printed to stdout as JSON. A result that is not plain JSON data
 prints an error to stderr, nothing to stdout, and exits 1: a DOM node, NaN,
 Infinity, -Infinity or a Date, also inside an object or an array. Return plain
-values from a node, such as its textContent. `undefined` prints null.
+values from a node, such as its textContent. `undefined` prints null. The
+content of some objects is lost without an error: a `Map` or a `Set` prints `{}`.
+Convert it first, for example with `Array.from(value)`.
 
 `--frame` targets a frame (index, URL substring, or 'auto'; default 'auto',
 the top frame).

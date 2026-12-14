@@ -80,6 +80,33 @@ def test_documents_say_a_dom_node_is_an_eval_error(capsys: Any) -> None:
         assert "a DOM node, " in text
 
 
+def test_documents_say_a_map_or_a_set_prints_an_empty_object(capsys: Any) -> None:
+    for text in (_help(capsys, "eval"), _skill(), _readme()):
+        assert "a `Map` or a `Set` prints `{}`" in text
+
+
+@pytest.mark.parametrize("command", ["navigate", "snap"])
+def test_help_separates_no_instance_from_several(capsys: Any, command: str) -> None:
+    text = _help(capsys, command)
+    assert "zero or 2+" not in text
+    assert "With none, the command prints how to start one." in text
+    assert "With two or more, it prints the candidate ports." in text
+
+
+def test_scroll_help_gives_the_limit_for_an_element_with_no_box(capsys: Any) -> None:
+    text = _help(capsys, "do", "scroll-into-view")
+    assert "Does not wait for visibility" not in text
+    assert "`display: none`, fails after up to 30 seconds" in text
+
+
+def test_readme_gives_no_default_port_to_commands_that_have_none() -> None:
+    reference = _readme().split("## CLI reference")[1].split("## Library reference")[0]
+    assert [line for line in reference.splitlines() if "[--port 9222]" in line] == [
+        "web-view start    [--port 9222] [--user-data-dir DIR] [--headless] [--url URL]"
+    ]
+    assert "applies to `snap`, `stop`, `navigate`" not in reference
+
+
 def test_readme_reference_lists_perf_and_the_eval_argument() -> None:
     reference = _readme().split("## CLI reference")[1].split("## Library reference")[0]
     assert "web-view perf" in reference

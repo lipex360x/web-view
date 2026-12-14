@@ -31,8 +31,9 @@ Examples:
   web-view do scroll-into-view --selector "#contact-form"
   web-view do scroll-into-view --role region --name "Footer" --frame 1
 
-Does not wait for visibility — call `do hover` or `do click` afterwards
-to interact with the element.
+The element can be invisible, such as one with `visibility: hidden`. An element
+with no layout box, such as one with `display: none`, fails after up to 30 seconds.
+Call `do hover` or `do click` afterwards to interact with the element.
 `--frame` targets a frame (index, URL substring, or 'auto'; default 'auto').
 """
 

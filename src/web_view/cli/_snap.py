@@ -160,8 +160,9 @@ Page size:
   the new size.
 
 Port selection (same rule as `web-view stop` / `web-view navigate`):
-  `--port` is optional when exactly one CDP Chrome is running. With zero
-  or 2+ running instances, the command exits with the candidate ports.
+  `--port` is optional when exactly one CDP Chrome is running. With none,
+  the command prints how to start one. With two or more, it prints the
+  candidate ports. In both cases it exits with a non-zero status.
 
 Output:
   Default: write NN-<slug>.aria.yaml and print its absolute path.

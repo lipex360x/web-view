@@ -35,8 +35,9 @@ Examples:
   web-view navigate --url https://x.com --new-tab
 
 Port selection (same rule as `web-view stop`):
-  `--port` is optional when exactly one CDP Chrome is running. With zero
-  or 2+ running instances, the command exits with the candidate ports.
+  `--port` is optional when exactly one CDP Chrome is running. With none,
+  the command prints how to start one. With two or more, it prints the
+  candidate ports. In both cases it exits with a non-zero status.
 
 Tab selection:
   (default)             first tab
