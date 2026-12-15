@@ -37,10 +37,9 @@ Common options:
   --frame <F>     index (0 is the top frame), URL substring, or 'auto'
   --timeout <s>   seconds to wait for the element (default 15). `press` has no
                   timeout. scroll-into-view, and fill and upload with
-                  --selector, ignore it and wait up to 30 seconds. With
-                  --role/--name, the action on a visible element that is
-                  not ready, such as a disabled button, can take 30
-                  seconds more.
+                  --selector, default to 30 seconds. With --role/--name,
+                  the action on a visible element that is not ready, such
+                  as a disabled button, can take 30 seconds more.
   --quiet / -q    suppress the success ack on stdout
   --viewport <width>x<height>
                   page size in CSS pixels for this command only (e.g. 360x740)
