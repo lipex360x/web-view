@@ -9,6 +9,21 @@ All notable changes to this project will be documented in this file. The format 
 - Consolidate project instructions for coding agents in `AGENTS.md`.
 - Document the release policy and reconstruct historical release notes.
 
+## [0.21.1] - 2026-12-15
+
+### Fixed
+
+- Correct texts that did not match the code. No command changes its behavior.
+  - `do scroll-into-view -h` said that `--timeout` sets the wait for the
+    element, with a default of 15 seconds. The option is ignored: the command
+    waits up to 30 seconds.
+  - `do fill -h` and `do upload -h` say that `--timeout` applies only with
+    `--role/--name`. With `--selector` it is ignored and the wait is up to
+    30 seconds.
+  - The README contents list no longer links to an "Acknowledgements" section
+    that does not exist. The "Page load performance" and "Console messages and
+    CSP violations" sections move from after the license into the quick start.
+
 ## [0.21.0] - 2026-12-15
 
 ### Added
