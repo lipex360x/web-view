@@ -171,3 +171,23 @@ def test_readme_contents_link_to_sections_that_exist() -> None:
 def test_readme_ends_with_the_license() -> None:
     assert "\n## " not in _readme().split("## License")[1]
     assert "\n### " not in _readme().split("## License")[1]
+
+
+def test_do_help_limits_the_extra_action_wait_to_the_verbs_that_have_it(capsys: Any) -> None:
+    text = _help(capsys, "do")
+    assert "With --role/--name, except for scroll-into-view, the action" in text
+
+
+def test_skill_says_every_element_action_takes_the_timeout() -> None:
+    text = " ".join(_skill().split())
+    assert "`--timeout` adjusts this where supported" not in text
+    assert "with `--role`/`--name`, an element that is visible but not ready" in text
+
+
+@pytest.mark.parametrize(
+    ("command", "private"), [(("tab", "switch"), "classmark"), (("install", "skill"), "~/www/")]
+)
+def test_help_examples_use_generic_names(
+    capsys: Any, command: tuple[str, ...], private: str
+) -> None:
+    assert private not in _help(capsys, *command)
