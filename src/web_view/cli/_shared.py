@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import sys
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -193,3 +194,14 @@ def connected_tab(
         else:
             apply_viewport(page, viewport)
         yield page
+
+
+def positive_timeout(value: str) -> float:
+    """Parse a `--timeout` value in seconds that must be a positive, finite number."""
+    try:
+        timeout = float(value)
+    except ValueError as error:
+        raise argparse.ArgumentTypeError("timeout must be a positive number") from error
+    if not 0 < timeout < float("inf"):
+        raise argparse.ArgumentTypeError("timeout must be a positive number")
+    return timeout

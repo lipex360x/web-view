@@ -13,7 +13,7 @@ from typing import Any, cast
 from playwright.sync_api import Error as PlaywrightError
 from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 
-from ._shared import connected_tab
+from ._shared import connected_tab, positive_timeout
 
 _OBSERVER = """(() => {
   const metrics = window.__webViewMetrics = {};
@@ -67,16 +67,6 @@ _REPORT = """() => {
     metrics: {lcp: paints?.length ? paints[paints.length - 1].startTime : null, cls}
   };
 }"""
-
-
-def _positive_timeout(value: str) -> float:
-    try:
-        timeout = float(value)
-    except ValueError as error:
-        raise argparse.ArgumentTypeError("timeout must be a positive number") from error
-    if not 0 < timeout < float("inf"):
-        raise argparse.ArgumentTypeError("timeout must be a positive number")
-    return timeout
 
 
 def _resource(request: Any) -> dict[str, Any]:
@@ -200,7 +190,7 @@ def register(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) ->
     )
     parser.add_argument(
         "--timeout",
-        type=_positive_timeout,
+        type=positive_timeout,
         default=30,
         help="navigation timeout in seconds; stops selected tab loading on timeout (default: 30)",
     )
