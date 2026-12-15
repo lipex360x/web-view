@@ -8,9 +8,13 @@ from typing import Any, cast
 
 from ... import cdp
 from ._shared import (
-    SELECTOR_IGNORES_TIMEOUT_HELP,
+    ACTION_TIMEOUT_SECONDS,
+    DEFAULT_TIMEOUT_SECONDS,
+    SELECTOR_TIMEOUT_HELP,
     add_addressing_arguments,
     add_runtime_arguments,
+    apply_default_timeout,
+    milliseconds,
     run_addressed_verb,
 )
 
@@ -27,10 +31,13 @@ def _perform(page: Any, addressing: tuple[str, str] | str, arguments: argparse.N
         role, name = addressing
         cdp.fill(page, role, name, value, timeout_s=arguments.timeout)
         return
-    page.locator(addressing).fill(value)
+    page.locator(addressing).fill(value, timeout=milliseconds(arguments.timeout))
 
 
 def handle(arguments: argparse.Namespace) -> int:
+    apply_default_timeout(
+        arguments, role_seconds=DEFAULT_TIMEOUT_SECONDS, selector_seconds=ACTION_TIMEOUT_SECONDS
+    )
     return run_addressed_verb(arguments, verb="filled", perform_action=_perform)
 
 
@@ -60,5 +67,5 @@ def register(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) ->
         default=None,
         help="text to type (omit to read from stdin)",
     )
-    add_runtime_arguments(parser, timeout_help=SELECTOR_IGNORES_TIMEOUT_HELP)
+    add_runtime_arguments(parser, timeout_help=SELECTOR_TIMEOUT_HELP, timeout_default=None)
     parser.set_defaults(func=handle)

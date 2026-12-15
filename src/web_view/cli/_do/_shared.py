@@ -15,16 +15,19 @@ from .._shared import (
 from .._viewport import add_viewport_argument
 
 DEFAULT_TIMEOUT_SECONDS = 15.0
+ACTION_TIMEOUT_SECONDS = 30.0
 TIMEOUT_HELP = "seconds to wait for the element (default 15); see also 'web-view do --debug <verb>'"
-SELECTOR_IGNORES_TIMEOUT_HELP = (
-    "seconds to wait for the element with --role/--name (default 15); "
-    "with --selector it is ignored and the wait is up to 30 seconds; "
-    "see also 'web-view do --debug <verb>'"
+SELECTOR_TIMEOUT_HELP = (
+    "seconds to wait for the element (default 15 with --role/--name, "
+    "30 with --selector); see also 'web-view do --debug <verb>'"
 )
 
 
 def add_runtime_arguments(
-    parser: argparse.ArgumentParser, *, timeout_help: str = TIMEOUT_HELP
+    parser: argparse.ArgumentParser,
+    *,
+    timeout_help: str = TIMEOUT_HELP,
+    timeout_default: float | None = DEFAULT_TIMEOUT_SECONDS,
 ) -> None:
     """Attach the targeting, `--timeout`, `--quiet` and `--viewport` options of a verb."""
     parser.add_argument(
@@ -46,7 +49,7 @@ def add_runtime_arguments(
     parser.add_argument(
         "--timeout",
         type=float,
-        default=DEFAULT_TIMEOUT_SECONDS,
+        default=timeout_default,
         help=timeout_help,
     )
     parser.add_argument(
@@ -100,6 +103,21 @@ def print_ack(verb: str, addressing: tuple[str, str] | str, *, quiet: bool) -> N
         print(f'{verb}: {role} "{name}"')
         return
     print(f'{verb}: selector="{addressing}"')
+
+
+def apply_default_timeout(
+    arguments: argparse.Namespace, *, role_seconds: float, selector_seconds: float
+) -> None:
+    """Set `arguments.timeout` to the default wait of the addressing when it was not given."""
+    if arguments.timeout is not None:
+        return
+    uses_selector = getattr(arguments, "selector", None) is not None
+    arguments.timeout = selector_seconds if uses_selector else role_seconds
+
+
+def milliseconds(seconds: float) -> int:
+    """Convert a `--timeout` value in seconds to Playwright milliseconds."""
+    return int(seconds * 1000)
 
 
 PerformAction = Callable[[Any, tuple[str, str] | str, argparse.Namespace], None]

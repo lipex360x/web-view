@@ -16,7 +16,7 @@ For guided browsing, list existing instances first, then reuse a suitable visibl
 ## Local installation
 
 - Executable: `~/.local/bin/web-view` (the uv tool default). Examples below use `web-view`; use the absolute path if PATH does not resolve it.
-- This guide was checked against version **0.21.1**. Do not run help for every new conversation or every routine command. Consult `web-view <command> -h` (or `web-view do <verb> -h`) for an unfamiliar option, a syntax error, or a version mismatch. Use `web-view --version` when investigating compatibility.
+- This guide was checked against version **0.22.0**. Do not run help for every new conversation or every routine command. Consult `web-view <command> -h` (or `web-view do <verb> -h`) for an unfamiliar option, a syntax error, or a version mismatch. Use `web-view --version` when investigating compatibility.
 - Install the bundled skill with `web-view install skill` (Codex, global by default). Use `--agent claude`, `--scope local`, or `--target <parent-skills-directory>` when needed. Re-run with `--force` after upgrading to refresh an installed copy; existing files are backed up. Maintain this skill in the web-view repository at `src/web_view/skill/`; installed copies are snapshots.
 - CLI installation uses a uv tool environment. Python imports in another interpreter are not automatically available. Prefer the CLI for browser tasks; do not install dependencies just to reproduce CLI functionality.
 
@@ -112,7 +112,7 @@ web-view do hover --selector "#menu" --port 9333
 web-view do scroll-into-view --selector "#footer" --port 9333
 ```
 
-Other available verbs are `dblclick`, `right-click`, `upload`, and `drag`; read their per-verb help when needed for additional arguments. Common element-action options include `--port`, `--tab`, `--frame`, `--timeout`, `--viewport`, and `--quiet`/`-q`. `scroll-into-view`, and `fill` and `upload` with `--selector`, ignore the timeout option and wait up to 30 seconds; `press` and `drag` have different targeting arguments from ordinary element actions.
+Other available verbs are `dblclick`, `right-click`, `upload`, and `drag`; read their per-verb help when needed for additional arguments. Common element-action options include `--port`, `--tab`, `--frame`, `--timeout`, `--viewport`, and `--quiet`/`-q`. `scroll-into-view`, and `fill` and `upload` with `--selector`, wait up to 30 seconds by default, and `--timeout` sets that wait too; `press` and `drag` have different targeting arguments from ordinary element actions.
 
 Action timeouts return a concise error and nonzero status. Use that result first; request the full traceback only when it is needed to diagnose the problem. For the full traceback and Playwright call log, put `--debug` before the verb, for example `web-view do --debug click --role button --name Missing --timeout 1`. Unexpected errors still show their traceback.
 

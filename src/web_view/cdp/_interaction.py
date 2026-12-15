@@ -64,9 +64,20 @@ def press(page: Any, *keys: str) -> None:
         page.keyboard.press(key)
 
 
-def scroll_into_view(root: Any, role: str, name: str, *, exact: bool = True) -> None:
+def scroll_into_view(
+    root: Any,
+    role: str,
+    name: str,
+    *,
+    exact: bool = True,
+    timeout_s: float = 30,
+) -> None:
+    """Scroll the element with accessible role + name into the viewport.
+
+    The element needs a layout box but does not have to be visible.
+    """
     locator = locator_by_role(root, role, name, exact=exact)
-    locator.scroll_into_view_if_needed()
+    locator.scroll_into_view_if_needed(timeout=int(timeout_s * 1000))
 
 
 def hover(

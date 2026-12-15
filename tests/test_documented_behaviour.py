@@ -97,7 +97,7 @@ def test_help_separates_no_instance_from_several(capsys: Any, command: str) -> N
 def test_scroll_help_gives_the_limit_for_an_element_with_no_box(capsys: Any) -> None:
     text = _help(capsys, "do", "scroll-into-view")
     assert "Does not wait for visibility" not in text
-    assert "`display: none`, fails after up to 30 seconds" in text
+    assert "`display: none`, fails when `--timeout` ends (default 30 seconds)" in text
 
 
 def test_readme_gives_no_default_port_to_commands_that_have_none() -> None:
@@ -142,19 +142,18 @@ def _timeout_help(capsys: Any, verb: str) -> str:
     return text.split("--timeout TIMEOUT")[2].split("--quiet")[0]
 
 
-def test_scroll_help_says_the_timeout_option_is_ignored(capsys: Any) -> None:
+def test_scroll_help_gives_the_default_timeout(capsys: Any) -> None:
     text = _timeout_help(capsys, "scroll-into-view")
-    assert "ignored" in text
-    assert "30 seconds" in text
+    assert "ignored" not in text
+    assert "default 30" in text
     assert "default 15" not in text
 
 
 @pytest.mark.parametrize("verb", ["fill", "upload"])
-def test_selector_verbs_help_says_a_selector_ignores_the_timeout(capsys: Any, verb: str) -> None:
-    text = _timeout_help(capsys, verb)
-    assert "--role/--name" in text
-    assert "with --selector it is ignored" in text
-    assert "30 seconds" in text
+def test_selector_verbs_help_gives_both_default_timeouts(capsys: Any, verb: str) -> None:
+    text = " ".join(_timeout_help(capsys, verb).split())
+    assert "ignored" not in text
+    assert "default 15 with --role/--name, 30 with --selector" in text
 
 
 def test_readme_contents_link_to_sections_that_exist() -> None:
