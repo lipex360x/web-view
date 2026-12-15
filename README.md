@@ -320,7 +320,7 @@ web-view do click --role button --name "Sign in"
 web-view snap after-login                                 # captures the new state
 ```
 
-Interaction verbs accept `--port` and `--tab` for targeting and `--quiet` to silence the success acknowledgment. Element actions support `--timeout` where applicable; check per-verb help for exceptions. CSS-first workflows use `--selector <css>` instead of `--role/--name`. See `web-view do -h` for the verb list and `web-view do <verb> -h` for details.
+Interaction verbs accept `--port` and `--tab` for targeting and `--quiet` to silence the success acknowledgment. Element actions support `--timeout`; `press` has none. The default is 15 seconds, and 30 seconds for `scroll-into-view` and for `fill` and `upload` with `--selector`. CSS-first workflows use `--selector <css>` instead of `--role/--name`. See `web-view do -h` for the verb list and `web-view do <verb> -h` for details.
 
 An action timeout returns a nonzero exit status and a concise message with its target and context. To see the full traceback and Playwright call log, place `--debug` before the verb: `web-view do --debug click --role button --name Missing --timeout 1`. Unexpected errors retain their traceback.
 
@@ -535,7 +535,7 @@ cdp.back(page) / cdp.forward(page) / cdp.reload(page)
 
 ### Element interaction (by ARIA role + name)
 
-Except for `press` and `drag`, the interaction helpers take `(root, role, name, *, exact=True, timeout_s=15)`; `scroll_into_view` has no `timeout_s`. `timeout_s` limits the wait for the element; the action that follows has Playwright's own limit of 30 seconds. `root` can be a `Page` (whole page) or a `Locator` (scoped to a region, essential for modal dialogs):
+Except for `press` and `drag`, the interaction helpers take `(root, role, name, *, exact=True, timeout_s=15)`, and `scroll_into_view` defaults to `timeout_s=30`. `timeout_s` limits the wait for the element; the action that follows has Playwright's own limit of 30 seconds. For `scroll_into_view`, `timeout_s` limits the whole scroll. `root` can be a `Page` (whole page) or a `Locator` (scoped to a region, essential for modal dialogs):
 
 ```python
 cdp.click(root, role, name)

@@ -9,6 +9,20 @@ All notable changes to this project will be documented in this file. The format 
 - Consolidate project instructions for coding agents in `AGENTS.md`.
 - Document the release policy and reconstruct historical release notes.
 
+## [0.22.0] - 2026-12-15
+
+### Fixed
+
+- `--timeout` now works for `do scroll-into-view`, and for `do fill` and
+  `do upload` with `--selector`. Before, these commands ignored it and a
+  missing element always cost 30 seconds. Without `--timeout` they wait as
+  long as before: 30 seconds, or 15 seconds for `fill` and `upload` with
+  `--role/--name`. The timeout error gives the wait that was really used.
+
+### Added
+
+- `cdp.scroll_into_view` takes `timeout_s` (default 30).
+
 ## [0.21.1] - 2026-12-15
 
 ### Fixed
