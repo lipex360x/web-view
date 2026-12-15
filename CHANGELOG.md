@@ -9,6 +9,18 @@ All notable changes to this project will be documented in this file. The format 
 - Consolidate project instructions for coding agents in `AGENTS.md`.
 - Document the release policy and reconstruct historical release notes.
 
+## [0.21.0] - 2026-12-15
+
+### Added
+
+- `web-view console` loads a page with `--url`, or reloads the selected tab with
+  `--reload`, and prints the console messages, uncaught exceptions and Content
+  Security Policy violations seen until the load event, as one JSON object with
+  `url` and an ordered `entries` list. It listens before the navigation starts,
+  so it sees what a listener added with `eval` after `navigate` misses. It takes
+  `--port`, `--tab` and `--timeout` like `perf`, and exits 0 whenever the page
+  reached the load event.
+
 ## [0.20.1] - 2026-12-14
 
 ### Fixed

@@ -396,6 +396,8 @@ web-view eval     --js EXPR        # run JS in a tab/frame, print result as JSON
                   [--frame F] [--tab T] [--port P] [--viewport <width>x<height>]
 web-view perf     (--url URL | --reload)           # page load report as JSON
                   [--trace PATH] [--timeout S] [--tab T] [--port P]
+web-view console  (--url URL | --reload)           # console + CSP entries of a load
+                  [--timeout S] [--tab T] [--port P]
 web-view download --url URL --out PATH             # fetch via browser cookies
                   [--port P]
 web-view install skill [--agent codex|claude] [--scope local|global]
@@ -798,3 +800,28 @@ unitless. Resources are ordered by duration and include completed requests obser
 before load. LCP and CLS can be null when unavailable; zero is a measurement. These values describe
 one local run and only the window observed through load; later shifts, paints,
 and requests are excluded. Browser caches and background activity affect results.
+
+### Console messages and CSP violations
+
+Run `web-view console --url http://localhost:8000/` or
+`web-view console --reload --tab localhost:8000`. The command starts listening
+before the navigation or the reload and stops at the selected tab's load event,
+so it sees the messages of the load itself. It prints one JSON object:
+
+```json
+{"url": "http://localhost:8000/", "entries": [
+  {"type": "csp", "directive": "script-src-elem", "blocked": "inline",
+   "source": "http://localhost:8000/", "line": 3},
+  {"type": "console", "level": "log", "text": "hello"},
+  {"type": "exception", "text": "Uncaught Error: boom\n    at ..."}
+]}
+```
+
+Entries keep the order they happened in. A `csp` entry gives the effective
+directive, the blocked URL (or `inline` or `eval`), and the source file and line
+when Chrome gives them, else `null`. A `console` entry has a `level` (`log`,
+`info`, `warning`, `error` or `debug`) and its `text`. An `exception` entry is
+an uncaught exception or an unhandled rejection. Messages from before the
+command or after the load event are not printed. The exit status is 0 whenever
+the page reached the load event, whatever the entries say; `--timeout` behaves
+as in `perf`.

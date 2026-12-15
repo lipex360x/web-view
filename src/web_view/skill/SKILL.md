@@ -16,7 +16,7 @@ For guided browsing, list existing instances first, then reuse a suitable visibl
 ## Local installation
 
 - Executable: `~/.local/bin/web-view` (the uv tool default). Examples below use `web-view`; use the absolute path if PATH does not resolve it.
-- This guide was checked against version **0.20.1**. Do not run help for every new conversation or every routine command. Consult `web-view <command> -h` (or `web-view do <verb> -h`) for an unfamiliar option, a syntax error, or a version mismatch. Use `web-view --version` when investigating compatibility.
+- This guide was checked against version **0.21.0**. Do not run help for every new conversation or every routine command. Consult `web-view <command> -h` (or `web-view do <verb> -h`) for an unfamiliar option, a syntax error, or a version mismatch. Use `web-view --version` when investigating compatibility.
 - Install the bundled skill with `web-view install skill` (Codex, global by default). Use `--agent claude`, `--scope local`, or `--target <parent-skills-directory>` when needed. Re-run with `--force` after upgrading to refresh an installed copy; existing files are backed up. Maintain this skill in the web-view repository at `src/web_view/skill/`; installed copies are snapshots.
 - CLI installation uses a uv tool environment. Python imports in another interpreter are not automatically available. Prefer the CLI for browser tasks; do not install dependencies just to reproduce CLI functionality.
 
@@ -155,3 +155,16 @@ available. Null means unavailable. These are observations
 from one local run through load, not a full user experience. Import the optional
 trace in Chrome DevTools Performance; it starts before navigation and ends
 after report collection.
+
+## Console messages and CSP violations
+
+Use `web-view console --url http://localhost:8000/` or
+`web-view console --reload --tab localhost:8000` to read what a page load wrote
+to the console. It listens from before the navigation or reload until the load
+event, so it sees Content Security Policy violations and errors that a listener
+added later with `eval` misses. It prints `{"url": ..., "entries": [...]}` with
+entries in the order they happened: `csp` (`directive`, `blocked` as a URL,
+`inline` or `eval`, `source`, `line`), `console` (`level`, `text`) and
+`exception` (`text`). Exit status 0 means the page reached the load event, not
+that the page has no errors: read the entries. Messages after the load event,
+such as a late `fetch`, are not collected.
