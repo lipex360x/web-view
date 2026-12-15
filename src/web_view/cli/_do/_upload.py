@@ -7,6 +7,7 @@ from typing import Any
 
 from ... import cdp
 from ._shared import (
+    SELECTOR_IGNORES_TIMEOUT_HELP,
     add_addressing_arguments,
     add_runtime_arguments,
     run_addressed_verb,
@@ -49,5 +50,5 @@ def register(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) ->
         required=True,
         help="path to the file to attach",
     )
-    add_runtime_arguments(parser)
+    add_runtime_arguments(parser, timeout_help=SELECTOR_IGNORES_TIMEOUT_HELP)
     parser.set_defaults(func=handle)

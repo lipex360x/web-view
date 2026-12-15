@@ -15,9 +15,17 @@ from .._shared import (
 from .._viewport import add_viewport_argument
 
 DEFAULT_TIMEOUT_SECONDS = 15.0
+TIMEOUT_HELP = "seconds to wait for the element (default 15); see also 'web-view do --debug <verb>'"
+SELECTOR_IGNORES_TIMEOUT_HELP = (
+    "seconds to wait for the element with --role/--name (default 15); "
+    "with --selector it is ignored and the wait is up to 30 seconds; "
+    "see also 'web-view do --debug <verb>'"
+)
 
 
-def add_runtime_arguments(parser: argparse.ArgumentParser) -> None:
+def add_runtime_arguments(
+    parser: argparse.ArgumentParser, *, timeout_help: str = TIMEOUT_HELP
+) -> None:
     """Attach the targeting, `--timeout`, `--quiet` and `--viewport` options of a verb."""
     parser.add_argument(
         "--port",
@@ -39,7 +47,7 @@ def add_runtime_arguments(parser: argparse.ArgumentParser) -> None:
         "--timeout",
         type=float,
         default=DEFAULT_TIMEOUT_SECONDS,
-        help="seconds to wait for the element (default 15); see also 'web-view do --debug <verb>'",
+        help=timeout_help,
     )
     parser.add_argument(
         "--quiet",

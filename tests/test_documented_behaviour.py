@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+import re
 from importlib import metadata
 from importlib.resources import files
 from pathlib import Path
@@ -134,3 +135,40 @@ def test_documents_name_the_issue_command() -> None:
 
 def test_skill_states_the_version_of_the_package() -> None:
     assert f"**{metadata.version('web-view')}**" in _skill()
+
+
+def _timeout_help(capsys: Any, verb: str) -> str:
+    text = _help(capsys, "do", verb)
+    return text.split("--timeout TIMEOUT")[2].split("--quiet")[0]
+
+
+def test_scroll_help_says_the_timeout_option_is_ignored(capsys: Any) -> None:
+    text = _timeout_help(capsys, "scroll-into-view")
+    assert "ignored" in text
+    assert "30 seconds" in text
+    assert "default 15" not in text
+
+
+@pytest.mark.parametrize("verb", ["fill", "upload"])
+def test_selector_verbs_help_says_a_selector_ignores_the_timeout(capsys: Any, verb: str) -> None:
+    text = _timeout_help(capsys, verb)
+    assert "--role/--name" in text
+    assert "with --selector it is ignored" in text
+    assert "30 seconds" in text
+
+
+def test_readme_contents_link_to_sections_that_exist() -> None:
+    readme = _readme()
+    contents = readme.split("## Contents")[1].split("---")[0]
+    headings = {
+        line.lstrip("#").strip().lower().replace(" ", "-")
+        for line in readme.splitlines()
+        if line.startswith("## ")
+    }
+    for anchor in re.findall(r"\(#([a-z-]+)\)", contents):
+        assert anchor in headings
+
+
+def test_readme_ends_with_the_license() -> None:
+    assert "\n## " not in _readme().split("## License")[1]
+    assert "\n### " not in _readme().split("## License")[1]
