@@ -56,7 +56,7 @@ EPILOG = """\
 Examples:
   web-view tab switch                                # focus first tab
   web-view tab switch --tab 1                        # focus tab at index 1
-  web-view tab switch --tab classmark               # focus by URL substring
+  web-view tab switch --tab example.com             # focus by URL substring
   web-view tab switch --tab 0 --port 9333 --quiet
 
 Tab selection (defaults to the first tab when omitted):

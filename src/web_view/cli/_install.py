@@ -12,7 +12,7 @@ EPILOG = """\
 Examples:
   web-view install skill
   web-view install skill --agent claude --scope local
-  web-view install skill --target ~/www/codex/skills --force
+  web-view install skill --target ~/agent-skills --force
 
 Defaults to Codex's global ~/.codex/skills/web-view directory.
 --scope local uses ./.codex/skills (or ./.claude/skills).

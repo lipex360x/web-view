@@ -9,6 +9,19 @@ All notable changes to this project will be documented in this file. The format 
 - Consolidate project instructions for coding agents in `AGENTS.md`.
 - Document the release policy and reconstruct historical release notes.
 
+## [0.22.1] - 2026-12-15
+
+### Fixed
+
+- Correct texts that did not match the code. No command changes its behavior.
+  - `do -h` said that with `--role/--name` every action on a visible element
+    that is not ready can take 30 seconds more. Since 0.22.0 this does not
+    apply to `scroll-into-view`, where `--timeout` limits the whole scroll.
+  - The bundled skill said that `--timeout` works only where supported.
+    Every element action takes it, and the extra 30 seconds apply only with
+    `--role/--name`.
+  - The examples of `tab switch -h` and `install skill -h` use generic names.
+
 ## [0.22.0] - 2026-12-15
 
 ### Fixed
