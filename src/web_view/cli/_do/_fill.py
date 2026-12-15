@@ -8,6 +8,7 @@ from typing import Any, cast
 
 from ... import cdp
 from ._shared import (
+    SELECTOR_IGNORES_TIMEOUT_HELP,
     add_addressing_arguments,
     add_runtime_arguments,
     run_addressed_verb,
@@ -59,5 +60,5 @@ def register(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) ->
         default=None,
         help="text to type (omit to read from stdin)",
     )
-    add_runtime_arguments(parser)
+    add_runtime_arguments(parser, timeout_help=SELECTOR_IGNORES_TIMEOUT_HELP)
     parser.set_defaults(func=handle)

@@ -46,5 +46,7 @@ def register(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) ->
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     add_addressing_arguments(parser)
-    add_runtime_arguments(parser)
+    add_runtime_arguments(
+        parser, timeout_help="ignored: the command waits up to 30 seconds for the element"
+    )
     parser.set_defaults(func=handle)

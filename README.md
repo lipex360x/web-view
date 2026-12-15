@@ -22,7 +22,6 @@
 - [Cross-platform notes](#cross-platform-notes)
 - [Development](#development)
 - [Project links](#project-links)
-- [Acknowledgements](#acknowledgements)
 
 ---
 
@@ -267,6 +266,46 @@ a menu that closes when the page gets wider, does not carry over to the next
 command; for such flows use `cdp.set_viewport` inside one `cdp.connect` block.
 Only the size changes: there is no touch, mobile user agent, or device pixel
 ratio emulation, and images use 1 pixel for each CSS pixel.
+
+### Page load performance
+
+Run `web-view perf --url http://localhost:8000/ --trace /tmp/navigation.json`
+or `web-view perf --reload --tab 0`. The command prints JSON and stops after the
+selected tab's load event; `--timeout` sets the navigation deadline in seconds
+(default 30). On a navigation timeout, loading is stopped in the selected tab.
+Import the optional trace in Chrome DevTools Performance. The trace starts before
+navigation and ends after the report is collected.
+
+Navigation timings, resource durations, and LCP are in milliseconds; CLS is
+unitless. Resources are ordered by duration and include completed requests observed
+before load. LCP and CLS can be null when unavailable; zero is a measurement. These values describe
+one local run and only the window observed through load; later shifts, paints,
+and requests are excluded. Browser caches and background activity affect results.
+
+### Console messages and CSP violations
+
+Run `web-view console --url http://localhost:8000/` or
+`web-view console --reload --tab localhost:8000`. The command starts listening
+before the navigation or the reload and stops at the selected tab's load event,
+so it sees the messages of the load itself. It prints one JSON object:
+
+```json
+{"url": "http://localhost:8000/", "entries": [
+  {"type": "csp", "directive": "script-src-elem", "blocked": "inline",
+   "source": "http://localhost:8000/", "line": 3},
+  {"type": "console", "level": "log", "text": "hello"},
+  {"type": "exception", "text": "Uncaught Error: boom\n    at ..."}
+]}
+```
+
+Entries keep the order they happened in. A `csp` entry gives the effective
+directive, the blocked URL (or `inline` or `eval`), and the source file and line
+when Chrome gives them, else `null`. A `console` entry has a `level` (`log`,
+`info`, `warning`, `error` or `debug`) and its `text`. An `exception` entry is
+an uncaught exception or an unhandled rejection. Messages from before the
+command or after the load event are not printed. The exit status is 0 whenever
+the page reached the load event, whatever the entries say; `--timeout` behaves
+as in `perf`.
 
 ### 4. Click, fill, and press without leaving the shell
 
@@ -785,43 +824,3 @@ uv run pytest
 ## License
 
 MIT — see [LICENSE](LICENSE).
-
-### Page load performance
-
-Run `web-view perf --url http://localhost:8000/ --trace /tmp/navigation.json`
-or `web-view perf --reload --tab 0`. The command prints JSON and stops after the
-selected tab's load event; `--timeout` sets the navigation deadline in seconds
-(default 30). On a navigation timeout, loading is stopped in the selected tab.
-Import the optional trace in Chrome DevTools Performance. The trace starts before
-navigation and ends after the report is collected.
-
-Navigation timings, resource durations, and LCP are in milliseconds; CLS is
-unitless. Resources are ordered by duration and include completed requests observed
-before load. LCP and CLS can be null when unavailable; zero is a measurement. These values describe
-one local run and only the window observed through load; later shifts, paints,
-and requests are excluded. Browser caches and background activity affect results.
-
-### Console messages and CSP violations
-
-Run `web-view console --url http://localhost:8000/` or
-`web-view console --reload --tab localhost:8000`. The command starts listening
-before the navigation or the reload and stops at the selected tab's load event,
-so it sees the messages of the load itself. It prints one JSON object:
-
-```json
-{"url": "http://localhost:8000/", "entries": [
-  {"type": "csp", "directive": "script-src-elem", "blocked": "inline",
-   "source": "http://localhost:8000/", "line": 3},
-  {"type": "console", "level": "log", "text": "hello"},
-  {"type": "exception", "text": "Uncaught Error: boom\n    at ..."}
-]}
-```
-
-Entries keep the order they happened in. A `csp` entry gives the effective
-directive, the blocked URL (or `inline` or `eval`), and the source file and line
-when Chrome gives them, else `null`. A `console` entry has a `level` (`log`,
-`info`, `warning`, `error` or `debug`) and its `text`. An `exception` entry is
-an uncaught exception or an unhandled rejection. Messages from before the
-command or after the load event are not printed. The exit status is 0 whenever
-the page reached the load event, whatever the entries say; `--timeout` behaves
-as in `perf`.
