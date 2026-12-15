@@ -12,6 +12,7 @@ import argparse
 import sys
 
 from . import (
+    _console,
     _do,
     _download,
     _eval,
@@ -70,6 +71,7 @@ def _build_parser() -> argparse.ArgumentParser:
     _inspect.register(subparsers)
     _page_state.register(subparsers)
     _perf.register(subparsers)
+    _console.register(subparsers)
     _wait.register(subparsers)
     _download.register(subparsers)
     _install.register(subparsers)
