@@ -60,8 +60,8 @@ Examples:
   web-view tab switch --tab 0 --port 9333 --quiet
 
 Tab selection (defaults to the first tab when omitted):
-  --tab N             by index (0-based; negatives count from the end)
-  --tab <substring>   by URL substring (first match wins)
+  --tab N                    by index (0-based; negatives count from the end)
+  --tab <substring>          by URL substring (first match wins)
   --tab unique:<substring>   require exactly one URL match
 """
 

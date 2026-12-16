@@ -203,7 +203,9 @@ def _every_parser(parser: argparse.ArgumentParser) -> list[argparse.ArgumentPars
     return found
 
 
-@pytest.mark.parametrize("command", [("navigate",), ("resize",), ("tab", "close"), ("do", "press")])
+@pytest.mark.parametrize(
+    "command", [("navigate",), ("resize",), ("tab",), ("tab", "close"), ("do", "press")]
+)
 def test_help_names_the_unique_tab_selector(capsys: Any, command: tuple[str, ...]) -> None:
     text = _help(capsys, *command)
     assert "unique:<substring>" in text
@@ -227,3 +229,26 @@ def test_no_help_text_has_an_em_dash() -> None:
 
 def test_readme_has_no_em_dash() -> None:
     assert "—" not in _readme()
+
+
+def test_every_tab_option_help_names_the_unique_selector() -> None:
+    tab_options = [
+        (parser.prog, action.help or "")
+        for parser in _every_parser(_build_parser())
+        for action in parser._actions
+        if "--tab" in action.option_strings
+    ]
+    assert len(tab_options) > 20
+    for prog, text in tab_options:
+        assert "unique:" in text, prog
+
+
+def test_readme_says_navigate_and_tab_accept_the_unique_selector() -> None:
+    paragraphs = [
+        line
+        for line in _readme().splitlines()
+        if line.startswith(("`web-view navigate` reuses", "`web-view tab <verb>` manages"))
+    ]
+    assert len(paragraphs) == 2
+    for paragraph in paragraphs:
+        assert "`unique:<substring>`" in paragraph
