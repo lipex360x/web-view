@@ -38,7 +38,7 @@ DESCRIPTION = "Drive Chrome over CDP. Run 'web-view <command> -h' for details."
 EPILOG = """\
 Library mode (programmatic use):
   from web_view import cdp
-  `uv tool install` is CLI-only — for the library, install with:
+  `uv tool install` is CLI-only. For the library, install with:
     uv add git+https://github.com/lipex360x/web-view
     uv run --with git+https://github.com/lipex360x/web-view python my_script.py
 """

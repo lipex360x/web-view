@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import ast
 import re
 from importlib import metadata
@@ -12,7 +13,7 @@ from typing import Any
 import pytest
 
 from web_view import cdp
-from web_view.cli import main
+from web_view.cli import _build_parser, main
 
 
 def _help(capsys: Any, *command: str) -> str:
@@ -191,3 +192,38 @@ def test_help_examples_use_generic_names(
     capsys: Any, command: tuple[str, ...], private: str
 ) -> None:
     assert private not in _help(capsys, *command)
+
+
+def _every_parser(parser: argparse.ArgumentParser) -> list[argparse.ArgumentParser]:
+    found = [parser]
+    for action in parser._actions:
+        if isinstance(action, argparse._SubParsersAction):
+            for child in action.choices.values():
+                found.extend(_every_parser(child))
+    return found
+
+
+@pytest.mark.parametrize("command", [("navigate",), ("resize",), ("tab", "close"), ("do", "press")])
+def test_help_names_the_unique_tab_selector(capsys: Any, command: tuple[str, ...]) -> None:
+    text = _help(capsys, *command)
+    assert "unique:<substring>" in text
+    assert "require exactly one URL match" in text
+
+
+def test_do_help_names_the_unique_tab_selector(capsys: Any) -> None:
+    with pytest.raises(SystemExit):
+        main(["do", "--help"])
+    tab_lines = [line for line in capsys.readouterr().out.splitlines() if "--tab <T>" in line]
+    assert len(tab_lines) == 1
+    assert "unique:<substring>" in tab_lines[0]
+
+
+def test_no_help_text_has_an_em_dash() -> None:
+    parsers = _every_parser(_build_parser())
+    assert len(parsers) > 20
+    for parser in parsers:
+        assert "—" not in parser.format_help(), parser.prog
+
+
+def test_readme_has_no_em_dash() -> None:
+    assert "—" not in _readme()

@@ -40,10 +40,11 @@ Port selection (same rule as `web-view stop`):
   candidate ports. In both cases it exits with a non-zero status.
 
 Tab selection:
-  (default)             first tab
-  --tab N               by index (0-based; negatives count from the end)
-  --tab <substring>     by URL substring (first match wins)
-  --new-tab             open the URL in a fresh tab
+  (default)                  first tab
+  --tab N                    by index (0-based; negatives count from the end)
+  --tab <substring>          by URL substring (first match wins)
+  --tab unique:<substring>   require exactly one URL match
+  --new-tab                  open the URL in a fresh tab
 
 `--tab` and `--new-tab` are mutually exclusive.
 """
@@ -67,7 +68,7 @@ def register(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) ->
     tab_selection.add_argument(
         "--tab",
         default=None,
-        help="target tab: index (0-based, negatives allowed) or URL substring",
+        help="target tab: index (0-based, negatives allowed), URL substring, or unique:<substring>",
     )
     tab_selection.add_argument(
         "--new-tab",
