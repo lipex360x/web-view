@@ -9,6 +9,19 @@ All notable changes to this project will be documented in this file. The format 
 - Consolidate project instructions for coding agents in `AGENTS.md`.
 - Document the release policy and reconstruct historical release notes.
 
+## [0.22.2] - 2026-12-16
+
+### Fixed
+
+- Name `unique:<substring>` in the help of every command that accepts it. No
+  command changes its behavior.
+  - `navigate -h`, `resize -h`, `tab close -h` and `do press -h` now say that
+    `--tab unique:<substring>` requires exactly one URL match.
+  - The `--tab <T>` line of the `do -h` epilogue names `unique:<substring>`.
+  - The README command overview and the bundled skill list the selector.
+- Remove the em dashes from the `web-view -h` and `web-view start -h` texts
+  and from `README.md`.
+
 ## [0.22.1] - 2026-12-15
 
 ### Fixed

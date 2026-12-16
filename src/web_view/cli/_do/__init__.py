@@ -33,7 +33,9 @@ Element addressing (every verb except `press` and `drag`):
 
 Common options:
   --port <N>      optional when exactly one CDP Chrome is running
-  --tab <T>       index (0-based, negatives allowed) or URL substring
+  --tab <T>       index, URL substring, or unique:<substring>. The index
+                  is 0-based (negatives allowed), a substring uses the first
+                  match, and unique: requires exactly one URL match.
   --frame <F>     index (0 is the top frame), URL substring, or 'auto'
   --timeout <s>   seconds to wait for the element (default 15). `press` has no
                   timeout. scroll-into-view, and fill and upload with

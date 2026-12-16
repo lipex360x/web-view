@@ -52,7 +52,9 @@ command only. `resize --viewport` was removed.
 
 Port / tab selection follows `web-view navigate` semantics:
   `--port` is optional when exactly one CDP Chrome is running.
-  `--tab` accepts a 0-based index (negatives allowed) or URL substring.
+  `--tab` accepts a 0-based index (negatives allowed), a URL substring
+  (first match wins), or `unique:<substring>` to require exactly one
+  URL match.
 """
 
 
@@ -90,7 +92,7 @@ def register(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) ->
     parser.add_argument(
         "--tab",
         default=None,
-        help="target tab: index (0-based, negatives allowed) or URL substring",
+        help="target tab: index (0-based, negatives allowed), URL substring, or unique:<substring>",
     )
     parser.add_argument(
         "--quiet",

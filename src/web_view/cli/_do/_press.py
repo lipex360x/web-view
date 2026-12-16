@@ -37,6 +37,11 @@ Examples:
 `--keys` accepts a comma-separated chord list. Each segment is one
 keystroke; chords use `+` (`Control+a`, `Meta+Shift+p`). Whitespace
 around commas is stripped.
+
+Tab selection (defaults to the first tab when omitted):
+  --tab N                    by index (0-based; negatives count from the end)
+  --tab <substring>          by URL substring (first match wins)
+  --tab unique:<substring>   require exactly one URL match
 """
 
 
@@ -53,7 +58,11 @@ def register(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) ->
         help="comma-separated key chord list (e.g. 'Control+a,Backspace')",
     )
     parser.add_argument("--port", type=int, default=None, help="CDP port (optional)")
-    parser.add_argument("--tab", default=None, help="target tab: index or URL substring")
+    parser.add_argument(
+        "--tab",
+        default=None,
+        help="target tab: index, URL substring (first match wins), or unique:<substring>",
+    )
     parser.add_argument("--quiet", "-q", action="store_true", help="suppress success ack on stdout")
     add_viewport_argument(parser)
     parser.set_defaults(func=handle)

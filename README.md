@@ -309,7 +309,7 @@ as in `perf`.
 
 ### 4. Click, fill, and press without leaving the shell
 
-`web-view snap` emits selectors as `role + name` pairs in the YAML — `web-view do <verb>` speaks the same vocabulary, so the read-yaml → act loop never needs a Python REPL:
+`web-view snap` emits selectors as `role + name` pairs in the YAML, and `web-view do <verb>` speaks the same vocabulary, so the read-yaml → act loop never needs a Python REPL:
 
 ```bash
 web-view snap login                                       # captures 01-login.aria.yaml
@@ -332,11 +332,11 @@ web-view snap example --url-contains example.com
 web-view tab close --tab example.com         # close it again when done
 ```
 
-`tab close` requires `--tab` on purpose (closing is destructive). `tab switch [--tab <index|substring>]` brings a background tab to the front; with no `--tab` it focuses the first tab.
+`tab close` requires `--tab` on purpose (closing is destructive). `tab switch [--tab <index|substring|unique:substring>]` brings a background tab to the front; with no `--tab` it focuses the first tab.
 
-Use `--tab unique:<URL-substring>` when the target must be unambiguous. If more
-than one tab matches, the command reports the matching indices and stops. The
-`snap --tab` option accepts the same selector and is mutually exclusive with
+Use `--tab unique:<URL-substring>` when the target must be unambiguous. Every
+command with `--tab` accepts it. If more than one tab matches, the command
+reports the matching indices and stops. The `snap --tab` option accepts the same selector and is mutually exclusive with
 the older `--url-contains` option. Ordinary substring selection still chooses
 the first match for compatibility.
 
@@ -398,7 +398,7 @@ web-view --version | -v           # print the installed version and exit
 web-view start    [--port 9222] [--user-data-dir DIR] [--headless] [--url URL]
                   [--window-size WxH]              # default 1920x1080
 web-view list
-web-view navigate --url URL [--port PORT] [--tab <index|substring> | --new-tab]
+web-view navigate --url URL [--port PORT] [--tab <index|substring|unique:substring> | --new-tab]
 web-view stop     [--port PORT]   # omit --port when exactly one instance is running
 web-view snap     [slug]          # slug defaults to "snap"
                   [--port PORT] [--url-contains STR | --tab T] [--destination-dir DIR]
@@ -416,7 +416,8 @@ web-view resize   --width W --height H              # OS window; Chrome minimum 
                   [--port P] [--tab T] [--quiet]
 web-view tab      <verb>          # new | close | switch
                   new    [--url URL]               # opens about:blank by default
-                  close  --tab <index|substring>   # --tab required (destructive)
+                  close  --tab <index|substring|unique:substring>
+                                                   # --tab required (destructive)
                   switch [--tab <index|substring|unique:substring>]
                                                    # defaults to the first tab
                   [--port P] [--quiet]
@@ -485,7 +486,7 @@ web-view issue check body.md --type defect
 
 `issue facts` prints the versions of `web-view`, Python and the system. With `--port` it adds the version of that Chrome and `visible` or `headless`, or `unknown` when the Chrome runs with a replaced user agent. It only asks the browser for its version, so no tab changes; when no Chrome answers, it exits 1 within 2 seconds. `issue check` judges only the form of the body (sections, order, checkboxes of `Done when`, paths of a home directory), prints one line for each problem and exits 1 when there is one. No verb opens an issue.
 
-For programmatic use, the CLI is just a wrapper — everything is exposed via `from web_view import cdp`.
+For programmatic use, the CLI is just a wrapper: everything is exposed via `from web_view import cdp`.
 
 <div align="right"><a href="#contents">↑ Back to top</a></div>
 
@@ -514,7 +515,7 @@ cdp.list_cdp_instances() -> list[CdpInstance]                      # cross-platf
 with cdp.connect(port=9222) as (browser, context):    # context manager
     pages = cdp.pages_info(context)                    # [{"url": ..., "title": ...}, ...]
 
-    # Pick a tab. Never use context.pages[0] — it can be RotateCookies.
+    # Pick a tab. Never use context.pages[0]: it can be RotateCookies.
     page = cdp.find_page(context, url_contains="example.com")
     page = cdp.find_page(context, predicate=lambda url: "checkout" in url and "/v2/" in url)
 
@@ -531,7 +532,7 @@ cdp.wait_for_url(page, predicate, *, timeout_s=60) -> str
 cdp.back(page) / cdp.forward(page) / cdp.reload(page)
 ```
 
-`predicate` is a `Callable[[str], bool]` — receives the current URL, returns True when you're ready to proceed. The call returns the matched URL instantly when the predicate flips true.
+`predicate` is a `Callable[[str], bool]`. It receives the current URL, returns True when you're ready to proceed. The call returns the matched URL instantly when the predicate flips true.
 
 ### Element interaction (by ARIA role + name)
 
@@ -540,7 +541,7 @@ Except for `press` and `drag`, the interaction helpers take `(root, role, name, 
 ```python
 cdp.click(root, role, name)
 cdp.fill(root, role, name, value)
-cdp.check(root, role, name)               # idempotent — won't toggle if already checked
+cdp.check(root, role, name)               # idempotent: won't toggle if already checked
 cdp.press(page, "Enter", "Tab")
 cdp.scroll_into_view(root, role, name)
 cdp.hover(root, role, name)
@@ -554,7 +555,7 @@ cdp.set_viewport(page, width=1280, height=720)      # page only, until the conne
 
 `name` accepts a string (exact match by default) or a `re.Pattern` (use regex when the accessible name has trailing whitespace, multi-language strings, or partial matches).
 
-**Scoping example** — when a "Save" button appears both in the page and a confirmation dialog:
+**Scoping example:** when a "Save" button appears both in the page and a confirmation dialog:
 
 ```python
 dialog = page.get_by_role("dialog", name="Add users")
@@ -632,7 +633,7 @@ details = cdp.inspect_element(page, "button", "Submit")
 #  "bounding_box": {x, y, width, height}, "is_visible": True, "is_enabled": True}
 ```
 
-The numeric prefix `NN-` in dual snapshots is auto-assigned by scanning the destination directory — your snapshots end up in capture order.
+The numeric prefix `NN-` in dual snapshots is auto-assigned by scanning the destination directory, so your snapshots end up in capture order.
 
 ### Recording console + network
 
@@ -763,7 +764,7 @@ with cdp.connect() as (_, context):
     print(cdp.inspect_element(page, "link", "Sign in"))
 ```
 
-Open `scratch/tree.yaml` in your editor — every element shows up as `- role "name"`. Pick the one you want, write the selector, re-run.
+Open `scratch/tree.yaml` in your editor. Every element shows up as `- role "name"`. Pick the one you want, write the selector, re-run.
 
 <div align="right"><a href="#contents">↑ Back to top</a></div>
 
@@ -794,7 +795,7 @@ uv sync --extra dev
 uv run pre-commit install
 ```
 
-The pre-commit config uses [`dev-quality`](https://github.com/lipex360x/dev-quality) `v0.15.3` — same `check-all` (abbreviation linter, comment linter, complexity / size caps, ruff check, ruff format) that drives the rest of the `lipex360x` ecosystem. Run it manually with:
+The pre-commit config uses [`dev-quality`](https://github.com/lipex360x/dev-quality) `v0.15.3`, the same `check-all` (abbreviation linter, comment linter, complexity / size caps, ruff check, ruff format) that drives the rest of the `lipex360x` ecosystem. Run it manually with:
 
 ```bash
 uv run pre-commit run --all-files
@@ -813,9 +814,9 @@ uv run pytest
 ## Project links
 
 - **Releases & changelog:** <https://github.com/lipex360x/web-view/releases>
-- **Design decisions (ADRs):** [`docs/adr/`](docs/adr/) — start with [`0001-cli-interaction.md`](docs/adr/0001-cli-interaction.md) (records the `web-view do <verb>` family design).
+- **Design decisions (ADRs):** [`docs/adr/`](docs/adr/). Start with [`0001-cli-interaction.md`](docs/adr/0001-cli-interaction.md) (records the `web-view do <verb>` family design).
 - **Issue tracker:** <https://github.com/lipex360x/web-view/issues>
-- **AI contributor guide:** [`AGENTS.md`](AGENTS.md) — project conventions for coding agents.
+- **AI contributor guide:** [`AGENTS.md`](AGENTS.md): project conventions for coding agents.
 
 <div align="right"><a href="#contents">↑ Back to top</a></div>
 
@@ -823,4 +824,4 @@ uv run pytest
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE).
