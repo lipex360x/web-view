@@ -120,7 +120,7 @@ def register(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) ->
     parser.add_argument(
         "--tab",
         default=None,
-        help="target tab: index (0-based, negatives allowed) or URL substring",
+        help="target tab: index (0-based, negatives allowed), URL substring, or unique:<substring>",
     )
     parser.add_argument(
         "--frame",

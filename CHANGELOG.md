@@ -9,6 +9,16 @@ All notable changes to this project will be documented in this file. The format 
 - Consolidate project instructions for coding agents in `AGENTS.md`.
 - Document the release policy and reconstruct historical release notes.
 
+## [0.22.3] - 2026-12-16
+
+### Fixed
+
+- Correct texts that did not match the code. No command changes its behavior.
+  - `tab -h` and the `--tab` option of `eval -h` now name
+    `unique:<substring>`.
+  - The README said that `navigate --tab` and the `tab` verbs accept only an
+    index or a URL substring. They also accept `unique:<substring>`.
+
 ## [0.22.2] - 2026-12-16
 
 ### Fixed

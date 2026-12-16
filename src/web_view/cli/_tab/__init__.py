@@ -19,8 +19,9 @@ Common options (every verb):
 
 Tab selection (`close` requires --tab; `switch` defaults to the
 first tab; `new` takes no --tab):
-  --tab N             by index (0-based; negatives count from the end)
-  --tab <substring>   by URL substring (first match wins)
+  --tab N                    by index (0-based; negatives count from the end)
+  --tab <substring>          by URL substring (first match wins)
+  --tab unique:<substring>   require exactly one URL match
 
 Port selection follows `web-view navigate` semantics. See
 `web-view tab <verb> -h` for per-verb examples.
