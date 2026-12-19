@@ -20,15 +20,17 @@ _METRICS_SCRIPT = """() => ({
   document_height: document.documentElement.scrollHeight,
 })"""
 
-_BOXES_SCRIPT = """elements => elements.map(element => {
-  const rectangle = element.getBoundingClientRect();
-  return {
-    x: rectangle.left + window.scrollX,
-    y: rectangle.top + window.scrollY,
-    width: rectangle.width,
-    height: rectangle.height,
-  };
-})"""
+_BOXES_SCRIPT = """elements => elements
+  .filter(element => getComputedStyle(element).visibility === "visible")
+  .map(element => {
+    const rectangle = element.getBoundingClientRect();
+    return {
+      x: rectangle.left + window.scrollX,
+      y: rectangle.top + window.scrollY,
+      width: rectangle.width,
+      height: rectangle.height,
+    };
+  })"""
 
 
 def page_metrics(page: Any) -> dict[str, float]:
@@ -41,11 +43,12 @@ def page_metrics(page: Any) -> dict[str, float]:
 
 
 def element_boxes(root: Any, target: tuple[str, str] | str) -> list[dict[str, float]]:
-    """Return document-relative boxes of every element matching `target`.
+    """Return document-relative boxes of every visible element matching `target`.
 
-    `target` is a CSS selector or an exact `(role, name)` pair. Elements with
-    no size (for example `display: none`) are skipped, so an empty list means
-    no visible match.
+    `target` is a CSS selector or an exact `(role, name)` pair. An element is
+    visible when its width and height are above 0 and its computed `visibility`
+    is `visible`; `opacity` and the position in the page do not count. The
+    others are skipped, so an empty list means no visible match.
     """
     if isinstance(target, str):
         locator = root.locator(target)
@@ -53,4 +56,4 @@ def element_boxes(root: Any, target: tuple[str, str] | str) -> list[dict[str, fl
         role, name = target
         locator = locator_by_role(root, role, name, exact=True)
     boxes = cast(list[dict[str, float]], locator.evaluate_all(_BOXES_SCRIPT))
-    return [box for box in boxes if box["width"] > 0 or box["height"] > 0]
+    return [box for box in boxes if box["width"] > 0 and box["height"] > 0]

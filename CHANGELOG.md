@@ -9,6 +9,19 @@ All notable changes to this project will be documented in this file. The format 
 - Consolidate project instructions for coding agents in `AGENTS.md`.
 - Document the release policy and reconstruct historical release notes.
 
+## [0.24.1] - 2026-12-19
+
+### Fixed
+
+- `web-view snap --image` with `--selector` or `--role` and `--name` no longer
+  saves an empty image of an element with `visibility: hidden`. A match counts as
+  visible when its width and height are above 0 and its computed `visibility` is
+  `visible`. The other matches are left out of the image, and a target with no
+  visible match exits 1 without writing files, as for `display: none`.
+  `opacity: 0` and a position outside the viewport still count as visible.
+- `cdp.element_boxes` follows the same rule. It also skips an element with only a
+  width or only a height, which it returned before.
+
 ## [0.24.0] - 2026-12-19
 
 ### Added

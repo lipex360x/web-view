@@ -144,8 +144,9 @@ Element and region capture (needs --image):
   pairs) limit the PNG to the box that covers every visible match in the
   top frame, plus --padding (N or horizontal,vertical pixels). Targets
   outside the viewport are captured without scrolling. A match counts as
-  visible when it has a size, also with `visibility: hidden`. A target
-  with no visible match exits 1 without writing files.
+  visible when its width and height are above 0 and its computed
+  `visibility` is `visible`; `opacity: 0` still counts. A target with no
+  visible match exits 1 without writing files.
   --region x=..,y=..,width=..,height=.. reads the viewport (window) size:
   values are CSS pixels or a percentage of the viewport width (x, width) or
   height (y, height), measured from the visible top-left corner. Omitted

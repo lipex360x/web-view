@@ -155,7 +155,7 @@ web-view snap top --image --region height=50%                        # top half 
 web-view snap row --image --selector '#panel' --region x=0,width=100%  # panel band, full width
 ```
 
-`--region` keys are `x`, `y`, `width`, `height`, in CSS pixels or a percentage of the current viewport, measured from the visible top-left corner. Omitted keys stay loose: they follow the targets, or reach the viewport edge without targets. The clip is clamped to the document. A match counts as visible when it has a size, also with `visibility: hidden`. A target with no visible match exits 1 without writing files.
+`--region` keys are `x`, `y`, `width`, `height`, in CSS pixels or a percentage of the current viewport, measured from the visible top-left corner. Omitted keys stay loose: they follow the targets, or reach the viewport edge without targets. The clip is clamped to the document. A match counts as visible when its width and height are above 0 and its computed `visibility` is `visible`; `opacity: 0` still counts. A target with no visible match exits 1 without writing files.
 
 To capture the page at another size, such as a phone width, add `--viewport`. See [Responsive checks](#responsive-checks):
 
@@ -691,7 +691,7 @@ png_path, aria_path = cdp.dual_snapshot(page, "checkout", dest_dir=Path("./captu
 
 cdp.screenshot(page, Path("./captures/full.png"), full_page=True)
 
-# clip to elements: document-relative boxes, measured without scrolling
+# clip to elements: document-relative boxes of the visible matches, measured without scrolling
 boxes = cdp.element_boxes(page, "#panel") + cdp.element_boxes(page, ("alert", "Saved"))
 metrics = cdp.page_metrics(page)   # viewport_width/height, scroll_x/y, document_width/height
 cdp.screenshot(page, Path("./captures/panel.png"), clip=boxes[0])

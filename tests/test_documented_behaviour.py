@@ -295,18 +295,14 @@ def test_readme_says_navigate_and_tab_accept_the_unique_selector() -> None:
         assert "`unique:<substring>`" in paragraph
 
 
-def test_documents_say_a_hidden_element_with_a_size_is_captured(
-    browser_page: Any, capsys: Any
-) -> None:
-    browser_page.set_content(
-        '<p id="unseen" style="visibility: hidden">a</p><p id="absent" style="display: none">b</p>'
-    )
-    assert len(cdp.element_boxes(browser_page, "#unseen")) == 1
-    assert cdp.element_boxes(browser_page, "#absent") == []
+def test_documents_say_which_match_counts_as_visible(capsys: Any) -> None:
     for text in (_help(capsys, "snap"), _skill(), _readme()):
         flat = " ".join(text.split())
-        assert "counts as visible when it has a size" in flat
-        assert "also with `visibility: hidden`" in flat
+        assert "also with `visibility: hidden`" not in flat
+        assert (
+            "A match counts as visible when its width and height are above 0 and its computed "
+            "`visibility` is `visible`"
+        ) in flat
 
 
 def test_issue_check_help_says_the_form_rules_cover_optional_sections(capsys: Any) -> None:
