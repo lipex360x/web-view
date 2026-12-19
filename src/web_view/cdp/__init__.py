@@ -38,6 +38,8 @@ PACKAGE LAYOUT
   _regions      page_metrics, element_boxes (clip boxes for screenshots)
   _console      console.* event capture
   _network      request/response capture, dump to JSON
+  _evaluate     run JavaScript in a page or frame, return its result
+  _window       set_window_size (OS window), set_viewport (page viewport)
   _shared       cross-module helpers (locator + wait, localhost JSON probe,
                 storage kind validation)
 

@@ -11,6 +11,7 @@ from hashlib import sha256
 from importlib import metadata
 from importlib.resources import files
 from pathlib import Path
+from pkgutil import iter_modules
 from typing import Any
 
 import pytest
@@ -326,3 +327,13 @@ def test_package_declares_the_playwright_that_the_readme_names() -> None:
     project = tomllib.loads(project_path.read_text(encoding="utf-8"))["project"]
     declared = [line for line in project["dependencies"] if line.startswith("playwright")]
     assert declared == re.findall(r'"(playwright>=[^"]*)"', _readme())
+
+
+def _layout_modules(docstring: str) -> list[str]:
+    layout = docstring.split("PACKAGE LAYOUT", 1)[1].split("CONVENTIONS", 1)[0]
+    return sorted(re.findall(r"^ {2}(\w+) +\S", layout, flags=re.MULTILINE))
+
+
+def test_package_layout_names_every_module_of_cdp_once() -> None:
+    modules = sorted(module.name for module in iter_modules(cdp.__path__))
+    assert _layout_modules(cdp.__doc__ or "") == modules
