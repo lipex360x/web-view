@@ -9,6 +9,17 @@ All notable changes to this project will be documented in this file. The format 
 - Consolidate project instructions for coding agents in `AGENTS.md`.
 - Document the release policy and reconstruct historical release notes.
 
+## [0.24.4] - 2026-12-19
+
+### Fixed
+
+- The usage log keeps only the type of the error of a script of `web-view eval`
+  that failed, as in `error: the script failed (TypeError)`. Since 0.23.3 it kept
+  the message, which can hold text of the page. A thrown value that is not an
+  error, or an error with a name that JavaScript does not define, gives `error:
+  the script failed`. The line on stderr is the same as before. Lines that are
+  already in a log do not change: `web-view usage --clear` removes them.
+
 ## [0.24.3] - 2026-12-19
 
 ### Fixed

@@ -29,13 +29,53 @@ FAILURES = {
     "syntax": ("(", "SyntaxError: "),
     "function-syntax": ("function () { return ( }", "SyntaxError: "),
 }
+LOGGED_FAILURES = {
+    "error": ("(() => { throw new Error(document.title) })()", " (Error)"),
+    "missing": ("document.title.missing.name", " (TypeError)"),
+    "syntax": ("(", " (SyntaxError)"),
+    "text": ("(() => { throw document.title })()", ""),
+    "name-of-the-page": (
+        "(() => { const e = new Error('x'); e.name = document.title; throw e })()",
+        "",
+    ),
+    "rejection": ("Promise.reject(new RangeError(document.title))", " (RangeError)"),
+    "text-like-an-error": ("(() => { throw `TypeError: ${document.title}` })()", ""),
+    "object-like-an-error": (
+        "(() => { throw {name: 'TypeError', message: document.title} })()",
+        "",
+    ),
+    "name-that-starts-like-a-type": (
+        "(() => { const e = new Error(); e.name = `Error ${document.title}`; throw e })()",
+        "",
+    ),
+    "name-that-throws": (
+        "(() => { const e = new Error(document.title);"
+        " Object.defineProperty(e, 'name', {get() { throw e }}); throw e })()",
+        "",
+    ),
+    "null": ("(() => { throw null })()", ""),
+    "subclass": (
+        "(() => { class Custom extends TypeError {} throw new Custom(document.title) })()",
+        " (TypeError)",
+    ),
+    "page-call": ("document.querySelector(`[${document.title}`)", " (DOMException)"),
+    "page-exception": (
+        "(() => { throw new DOMException(document.title, document.title) })()",
+        " (DOMException)",
+    ),
+    "other-frame": (
+        "(() => { const frame = document.body.appendChild(document.createElement('iframe'));"
+        " throw new frame.contentWindow.URIError(document.title) })()",
+        " (URIError)",
+    ),
+}
 OPEN_ENDED = {"function", "page-call", "syntax", "function-syntax"}
 
 
 @pytest.fixture
 def port(chrome_port: int, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> str:
     document = tmp_path / "page.html"
-    document.write_text("<!doctype html><title>Result</title>", encoding="utf-8")
+    document.write_text("<!doctype html><title>Invoice 4711</title><body></body>", encoding="utf-8")
     assert main(["navigate", "--url", document.as_uri(), "--port", str(chrome_port)]) == 0
     capsys.readouterr()
     return str(chrome_port)
@@ -49,7 +89,7 @@ def log(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
 
 
 @pytest.mark.parametrize("name", FAILURES)
-def test_a_failing_script_prints_one_line(port: str, log: Path, capsys: Any, name: str) -> None:
+def test_a_failing_script_prints_one_line(port: str, capsys: Any, name: str) -> None:
     script, message = FAILURES[name]
     argument = ["--argument", "{}"]
     assert main(["eval", f"--js={script}", *argument, "--port", port]) == 1
@@ -60,8 +100,27 @@ def test_a_failing_script_prints_one_line(port: str, log: Path, capsys: Any, nam
         assert error.startswith(PREFIX + message) and len(error.strip()) > len(PREFIX + message)
     else:
         assert error == f"{PREFIX}{message}\n"
-    line = json.loads(log.read_text(encoding="utf-8"))
-    assert (line["exit"], line["error"]) == (1, error.removesuffix("\n"))
+
+
+@pytest.mark.parametrize("name", LOGGED_FAILURES)
+def test_the_log_keeps_only_the_type_of_the_error(
+    port: str, log: Path, capsys: Any, name: str
+) -> None:
+    script, error_type = LOGGED_FAILURES[name]
+    assert main(["eval", "--js", script, "--port", port]) == 1
+    assert capsys.readouterr().err.startswith(PREFIX)
+    text = log.read_text(encoding="utf-8")
+    line = json.loads(text)
+    assert (line["exit"], line["error"]) == (1, f"error: the script failed{error_type}")
+    assert "Invoice" not in text
+
+
+def test_the_log_keeps_the_error_of_a_result_that_is_not_data(
+    port: str, log: Path, capsys: Any
+) -> None:
+    assert main(["eval", "--js", "document.body", "--port", port]) == 1
+    error = capsys.readouterr().err
+    assert json.loads(log.read_text(encoding="utf-8"))["error"] == error.removesuffix("\n")
 
 
 def test_a_long_message_is_cut_at_300_characters(port: str, capsys: Any) -> None:

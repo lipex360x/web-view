@@ -17,6 +17,7 @@ from ._shared import (
 from ._viewport import add_viewport_argument
 
 _MAX_MESSAGE = 300
+_SCRIPT_FAILED = "error: the script failed"
 
 
 def _resolve_expression(arguments: argparse.Namespace) -> str | None:
@@ -37,7 +38,11 @@ def _resolve_expression(arguments: argparse.Namespace) -> str | None:
 
 def _print_script_failure(message: str) -> None:
     first_line = next(iter(message.splitlines()), "")
-    print(f"error: the script failed: {first_line[:_MAX_MESSAGE]}", file=sys.stderr)
+    print(f"{_SCRIPT_FAILED}: {first_line[:_MAX_MESSAGE]}", file=sys.stderr)
+
+
+def _failure_without_message(error: ScriptError) -> str:
+    return _SCRIPT_FAILED + (f" ({error.error_type})" if error.error_type else "")
 
 
 def handle(arguments: argparse.Namespace) -> int:
@@ -60,6 +65,7 @@ def handle(arguments: argparse.Namespace) -> int:
         try:
             rendered = json.dumps(evaluate_data(root, expression, argument), allow_nan=False)
         except ScriptError as error:
+            arguments.logged_error = _failure_without_message(error)
             _print_script_failure(str(error))
             return 1
         except (TypeError, ValueError):
@@ -97,6 +103,7 @@ A script that throws, does not parse, or returns a rejected promise prints one
 line to stderr, nothing to stdout, and exits 1:
   error: the script failed: <first line of the message, at most 300 characters>
 To read the stack, catch the error in the script and return `error.stack`.
+The usage log, when it is on, keeps only the type of the error, not the message.
 
 `--frame` targets a frame (index, URL substring, or 'auto'; default 'auto',
 the top frame).

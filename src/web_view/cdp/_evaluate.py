@@ -6,8 +6,25 @@ from typing import Any
 
 _MISSING = object()
 
+_ERROR_TYPES = (
+    "Error",
+    "EvalError",
+    "RangeError",
+    "ReferenceError",
+    "SyntaxError",
+    "TypeError",
+    "URIError",
+    "AggregateError",
+    "DOMException",
+)
+
 _DATA_SCRIPT = r"""async ({expression, argument}) => {
   const read = getter => { try { return getter(); } catch { return undefined; } };
+  const typeOf = error => {
+    const tag = Object.prototype.toString.call(error);
+    if (tag === "[object DOMException]") return "DOMException";
+    return tag === "[object Error]" ? `${error.name}` : "";
+  };
   const source = expression.trim();
   const isFunction = /^(async)?\s*function(\s|\()/.test(source);
   let result;
@@ -16,7 +33,8 @@ _DATA_SCRIPT = r"""async ({expression, argument}) => {
     if (typeof result === "function") result = result(argument);
     result = await result;
   } catch (error) {
-    return {failure: read(() => `${error}`) ?? "a value with no text"};
+    const failure = read(() => `${error}`) ?? "a value with no text";
+    return {failure, type: read(() => typeOf(error)) ?? ""};
   }
 
   const isBrowserObject = value => {
@@ -40,7 +58,15 @@ _DATA_SCRIPT = r"""async ({expression, argument}) => {
 
 
 class ScriptError(Exception):
-    """The script threw, did not parse, or returned a promise that was rejected."""
+    """The script threw, did not parse, or returned a promise that was rejected.
+
+    The message can hold any text of the page. `error_type` is one of the known
+    names of `_ERROR_TYPES`, or None, because a page can set any text as a name.
+    """
+
+    def __init__(self, message: str, name: str) -> None:
+        super().__init__(message)
+        self.error_type = name if name in _ERROR_TYPES else None
 
 
 def evaluate(root: Any, expression: str, argument: Any = _MISSING) -> Any:
@@ -69,7 +95,7 @@ def evaluate_data(root: Any, expression: str, argument: Any = None) -> Any:
     """
     wrapped = evaluate(root, _DATA_SCRIPT, {"expression": expression, "argument": argument})
     if isinstance(wrapped, dict):
-        raise ScriptError(wrapped["failure"])
+        raise ScriptError(wrapped["failure"], wrapped["type"])
     if wrapped is None:
         raise TypeError("the result holds a DOM node, a window or a value with no copy")
     return wrapped[0]

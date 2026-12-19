@@ -1,9 +1,10 @@
 """The usage log: one JSON line for each run, in the file that the user names.
 
 The log is off while `WEB_VIEW_USAGE_LOG` is unset or empty. A line holds what
-was typed and how the run ended. It never holds the output of a command or more
-than the first 80 characters of a script. It holds content of a page only when a
-script of `eval` fails with that content in its message.
+was typed and how the run ended. It never holds the output of a command, the
+content of a page, or more than the first 80 characters of a script. A command
+whose error line can quote the page sets `logged_error` in its arguments, and the
+log keeps that text in place of the line on stderr.
 """
 
 from __future__ import annotations
@@ -210,6 +211,7 @@ class _Run:
             return
         if status == _USAGE_STATUS:
             error = line.hide_scripts(error)
+        error = getattr(self.arguments, "logged_error", error)
         entry: dict[str, object] = {
             "started": self.started.strftime("%Y-%m-%dT%H:%M:%SZ"),
             "seconds": seconds,
