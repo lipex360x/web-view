@@ -26,12 +26,14 @@ REFUSED_PORTS = [0, -1, LAST_PORT + 1, 70000]
 UNKNOWN = [FakeInstance(pid=333, port=0), FakeInstance(pid=444, port=0)]
 
 
-def _reason(port: int) -> str:
-    return f"port {port} means that the port of an instance is not known"
+def _reason(port: int, caller: str) -> str:
+    if port == 0:
+        return f"port 0 means that the port of an instance is not known; {caller} needs a real port"
+    return f"{port} is not a port; give a number from 1 to 65535"
 
 
 def _refusal(port: int) -> str:
-    return f"error: {_reason(port)}; web-view stop needs a real port\n"
+    return f"error: {_reason(port, 'web-view stop')}\n"
 
 
 @pytest.mark.parametrize("instances", [UNKNOWN, []], ids=["unknown-ports", "no-instance"])
@@ -59,8 +61,9 @@ def test_stop_chrome_refuses_a_port_that_is_not_real(
 ) -> None:
     instances = [*UNKNOWN, FakeInstance(pid=555, port=port)]
     monkeypatch.setattr(_lifecycle, "list_cdp_instances", lambda: instances)
-    with pytest.raises(ValueError, match=_reason(port)):
+    with pytest.raises(ValueError) as refusal:
         cdp.stop_chrome(port=port)
+    assert str(refusal.value) == _reason(port, "stop_chrome")
     assert ended == []
 
 

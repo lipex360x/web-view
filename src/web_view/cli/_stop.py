@@ -3,18 +3,12 @@
 from __future__ import annotations
 
 import argparse
-import sys
 
 from .. import cdp
-from ..cdp._lifecycle import find_port_problem
 from ._shared import resolve_single_port
 
 
 def handle(arguments: argparse.Namespace) -> int:
-    problem = None if arguments.port is None else find_port_problem(arguments.port)
-    if problem is not None:
-        print(f"error: {problem}; web-view stop needs a real port", file=sys.stderr)
-        return 1
     target_port = resolve_single_port(arguments.port, full_command="web-view stop")
     if target_port is None:
         return 1

@@ -23,7 +23,7 @@ def _read_browser(port: int) -> tuple[str, str] | None:
     """Return the version and the user agent of the browser, or None without a CDP answer."""
     try:
         answer = json.loads(read_version_endpoint(port) or b"null")
-    except (ValueError, OverflowError):
+    except ValueError:
         return None
     if not isinstance(answer, dict):
         return None

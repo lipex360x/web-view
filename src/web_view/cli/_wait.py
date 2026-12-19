@@ -10,6 +10,7 @@ from typing import Any
 from playwright.sync_api import Error as PlaywrightError
 from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 
+from ._errors import print_browser_error
 from ._shared import connected_tab
 from ._viewport import add_viewport_argument
 
@@ -65,7 +66,7 @@ def handle(arguments: argparse.Namespace) -> int:
         )
         return 1
     except PlaywrightError as error:
-        print(f"error: unable to wait for condition: {error}", file=sys.stderr)
+        print_browser_error(error, arguments, words="unable to wait for condition: ")
         return 1
     print("condition satisfied")
     return 0

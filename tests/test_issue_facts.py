@@ -171,10 +171,6 @@ def test_port_that_accepts_and_never_answers(capsys: pytest.CaptureFixture[str])
         _assert_refused(int(listener.getsockname()[1]), capsys)
 
 
-def test_port_number_out_of_range(capsys: pytest.CaptureFixture[str]) -> None:
-    _assert_refused(99999, capsys)
-
-
 @pytest.mark.parametrize(
     ("answer", "status"),
     [(b"<html>", 200), (b"[]", 200), (b"{}", 200), (b'{"Browser": 5}', 200), (b"{}", 404)],

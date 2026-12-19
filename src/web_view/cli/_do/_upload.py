@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import argparse
+import os
+import sys
 from typing import Any
 
 from ... import cdp
@@ -29,6 +31,9 @@ def _perform(page: Any, addressing: tuple[str, str] | str, arguments: argparse.N
 
 
 def handle(arguments: argparse.Namespace) -> int:
+    if not os.path.exists(arguments.file):
+        print(f"error: no such file: {arguments.file}", file=sys.stderr)
+        return 1
     apply_default_timeout(
         arguments, role_seconds=DEFAULT_TIMEOUT_SECONDS, selector_seconds=ACTION_TIMEOUT_SECONDS
     )
@@ -41,7 +46,10 @@ Examples:
   web-view do upload --selector "input[type=file]" --file ./avatar.png
   web-view do upload --role button --name "Attach" --file ./a.pdf --frame 1
 
-`--file` is required and must point to an existing path.
+`--file` is required and must point to an existing path. With any other path,
+the command exits 1 before it connects to the browser:
+  error: no such file: ./report.pdf
+
 `--frame` targets a frame (index, URL substring, or 'auto'; default 'auto').
 """
 

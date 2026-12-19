@@ -23,13 +23,16 @@ def first_line(message: str) -> str:
     return next(iter(message.splitlines()), "")[:_MAX_MESSAGE]
 
 
-def print_browser_error(error: PlaywrightError, arguments: argparse.Namespace) -> None:
+def print_browser_error(
+    error: PlaywrightError, arguments: argparse.Namespace, *, words: str = ""
+) -> None:
     """Print the first line of `error` without the method of the library that raised it.
 
+    `words` are the words of the command, as in `console capture failed: `.
     The message can hold text of the page, so the usage log keeps only the class.
     """
     arguments.logged_error = f"error: the browser refused the operation ({type(error).__name__})"
-    print(f"error: {first_line(_METHOD.sub('', str(error), count=1))}", file=sys.stderr)
+    print(f"error: {words}{first_line(_METHOD.sub('', str(error), count=1))}", file=sys.stderr)
 
 
 def matched_elements(error: PlaywrightError) -> int | None:
