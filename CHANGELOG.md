@@ -9,6 +9,18 @@ All notable changes to this project will be documented in this file. The format 
 - Consolidate project instructions for coding agents in `AGENTS.md`.
 - Document the release policy and reconstruct historical release notes.
 
+## [0.23.0] - 2026-12-19
+
+### Added
+
+- A usage log, off by default. With `WEB_VIEW_USAGE_LOG` set to a file path,
+  each run adds one JSON line to that file: the start, the duration, the
+  command, its arguments, the exit status, the first error line and the version.
+  The script of `eval` is kept only as a digest, its length and its first 80
+  characters. The output of a command is never kept.
+- `web-view usage [--since YYYY-MM-DD] [--json]` sums the log: the runs, the
+  failures and the time of each command, and the most used scripts of `eval`.
+
 ## [0.22.3] - 2026-12-16
 
 ### Fixed

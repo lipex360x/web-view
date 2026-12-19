@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import argparse
 import ast
+import json
 import re
+from hashlib import sha256
 from importlib import metadata
 from importlib.resources import files
 from pathlib import Path
@@ -132,6 +134,35 @@ def test_documents_name_the_issue_command() -> None:
         assert f"web-view issue {verb}" in reference
     agents = (Path(__file__).parent.parent / "AGENTS.md").read_text(encoding="utf-8")
     assert "web-view issue guide" in agents
+
+
+def test_documents_say_how_to_turn_on_the_usage_log_and_what_it_holds(capsys: Any) -> None:
+    section = _readme().split("### Usage log")[1].split("\n### ")[0]
+    for text in (section, _help(capsys, "usage"), _skill()):
+        assert "WEB_VIEW_USAGE_LOG" in text
+        assert "web-view usage" in text
+        assert "first 80 characters" in " ".join(text.split())
+    assert "out of a repository" in " ".join(section.split())
+    assert "WEB_VIEW_USAGE_LOG" in _help(capsys)
+
+
+def test_readme_usage_log_example_has_the_fields_of_a_line() -> None:
+    section = _readme().split("### Usage log")[1].split("\n### ")[0]
+    line = json.loads(section.split("```json\n")[1].split("```")[0])
+    assert list(line) == [
+        "started",
+        "seconds",
+        "command",
+        "arguments",
+        "exit",
+        "error",
+        "version",
+        "script_sha",
+        "script_characters",
+        "script_start",
+    ]
+    digest = sha256(line["script_start"].encode()).hexdigest()[:12]
+    assert (line["script_sha"], line["script_characters"]) == (digest, len(line["script_start"]))
 
 
 def test_skill_states_the_version_of_the_package() -> None:

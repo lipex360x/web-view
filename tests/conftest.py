@@ -16,6 +16,11 @@ from web_view import cdp as cdp_module
 from web_view.cdp._lifecycle import _resolve_chrome_binary
 
 
+@pytest.fixture(autouse=True)
+def no_usage_log(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("WEB_VIEW_USAGE_LOG", raising=False)
+
+
 @dataclass
 class FakeInstance:
     pid: int

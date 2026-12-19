@@ -307,6 +307,54 @@ command or after the load event are not printed. The exit status is 0 whenever
 the page reached the load event, whatever the entries say; `--timeout` behaves
 as in `perf`.
 
+### Usage log
+
+The usage log shows which commands run, which fail, and which `eval` scripts come
+back. It is off by default. Set `WEB_VIEW_USAGE_LOG` to a file path to turn it on:
+
+```bash
+export WEB_VIEW_USAGE_LOG=~/web-view-usage.jsonl
+web-view eval --js "document.title"
+web-view usage                        # sum of the runs
+web-view usage --since 2026-12-01     # only from that day on, in UTC
+web-view usage --json                 # the same rows as one JSON object
+```
+
+```
+do click: 1 run, 1 failed, 2.0 s in all
+eval: 2 runs, 0 failed, 0.6 s in all
+scripts of eval, most used first:
+  2 runs  14 characters  a37bf3152178  document.title
+3 runs since 2026-12-19
+```
+
+Each run adds one JSON object on one line. The file and its directories are
+created when missing:
+
+```json
+{"started": "2026-12-19T10:00:00Z", "seconds": 0.3, "command": "eval",
+ "arguments": ["--js", "<script>"], "exit": 0, "error": "", "version": "0.23.0",
+ "script_sha": "a37bf3152178", "script_characters": 14,
+ "script_start": "document.title"}
+```
+
+- `error` is the first line on stderr of a run that failed, at most 200
+  characters. For a usage error it is the line with the message of the parser.
+- The last three fields are only on the lines of `eval`, when the text of the
+  script is known: a digest, the length, and the first 80 characters. Two scripts
+  have the same digest only when their whole text is the same, so a line break at
+  the end counts.
+- A line never holds the output of a command, the content of a page, or the rest
+  of a script.
+- `-h`, `--version` and `web-view usage` add no line.
+- A log that cannot be written adds a warning on stderr and changes nothing else.
+
+The file holds what was typed: addresses, selectors, the text of `do fill
+--value`, the JSON of `eval --argument`, and the start of scripts. Keep it out of
+a repository. To keep a password out of the log, pass it to `do fill` through
+stdin. `web-view` creates the file readable only by you, never sends it anywhere,
+and never empties it: move or delete the file to start again.
+
 ### 4. Click, fill, and press without leaving the shell
 
 `web-view snap` emits selectors as `role + name` pairs in the YAML, and `web-view do <verb>` speaks the same vocabulary, so the read-yaml → act loop never needs a Python REPL:
@@ -445,6 +493,7 @@ web-view install skill [--agent codex|claude] [--scope local|global]
 web-view issue guide [--skeleton defect|capability] # how to open an issue about web-view
 web-view issue facts [--port PORT]                 # versions, ready to paste
 web-view issue check FILE --type defect|capability # form of an issue body
+web-view usage    [--since YYYY-MM-DD] [--json]    # sum the usage log (off by default)
 ```
 
 `web-view navigate` reuses an existing CDP Chrome. Without `--tab` / `--new-tab` it targets the first tab (the same tab `start --url` would touch). `--tab` accepts a 0-based index (negatives count from the end), a URL substring (first match wins), or `unique:<substring>`, which requires exactly one URL match; `--new-tab` opens a fresh tab instead. The two flags are mutually exclusive.

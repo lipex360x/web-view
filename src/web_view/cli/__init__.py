@@ -28,14 +28,20 @@ from . import (
     _start,
     _stop,
     _tab,
+    _usage,
     _wait,
 )
+from ._usage_log import CommandParser, log_path, run_logged
 from ._version import resolve_version
 
 DESCRIPTION = "Drive Chrome over CDP. Run 'web-view <command> -h' for details."
 
 
 EPILOG = """\
+Usage log (off by default):
+  Set WEB_VIEW_USAGE_LOG to a file path to add one line to it for each run.
+  `web-view usage` sums the runs; `web-view usage -h` says what a line holds.
+
 Library mode (programmatic use):
   from web_view import cdp
   `uv tool install` is CLI-only. For the library, install with:
@@ -45,7 +51,7 @@ Library mode (programmatic use):
 
 
 def _build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
+    parser: argparse.ArgumentParser = CommandParser(
         prog="web-view",
         description=DESCRIPTION,
         epilog=EPILOG,
@@ -76,15 +82,23 @@ def _build_parser() -> argparse.ArgumentParser:
     _download.register(subparsers)
     _install.register(subparsers)
     _issue.register(subparsers)
+    _usage.register(subparsers)
     return parser
+
+
+def _handle(arguments: argparse.Namespace) -> int:
+    if arguments.command == "do":
+        return _do.run(arguments)
+    return int(arguments.func(arguments))
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = _build_parser()
-    arguments = parser.parse_args(argv)
-    if arguments.command == "do":
-        return _do.run(arguments)
-    return int(arguments.func(arguments))
+    tokens = sys.argv[1:] if argv is None else argv
+    destination = log_path()
+    if destination is None:
+        return _handle(parser.parse_args(tokens))
+    return run_logged(parser, tokens, _handle, destination)
 
 
 if __name__ == "__main__":
