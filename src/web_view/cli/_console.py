@@ -158,7 +158,8 @@ def register(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) ->
         description=(
             "Load a page, or reload the selected tab, and print one JSON object with\n"
             'the final "url" and the "entries" seen until the load event, in the order\n'
-            "they happened."
+            "that Chrome reports them. A `csp` entry can come after the messages of\n"
+            "scripts that ran later."
         ),
         epilog=_EPILOG,
         formatter_class=argparse.RawDescriptionHelpFormatter,

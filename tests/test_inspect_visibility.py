@@ -78,3 +78,17 @@ def test_visibility_evidence_in_real_browser() -> None:
             assert field["visibility"][0]["text"] is None
         finally:
             browser.close()
+
+
+def test_text_around_a_form_has_defaults_and_options_but_not_typed_text(browser_page: Any) -> None:
+    from web_view.cli._inspect import _SCRIPT
+
+    browser_page.set_content(
+        "<form><textarea>default</textarea><select><option>one</select><input value=set></form>"
+    )
+    browser_page.locator("textarea").fill("typed")
+    result = browser_page.evaluate(
+        _SCRIPT, {"selector": "form", "kinds": ["visibility", "text"], "limit": 1}
+    )
+    assert result["visibility"][0]["text"] == "defaultone"
+    assert result["text"].strip() == "one"

@@ -117,7 +117,11 @@ def register(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) ->
     parser = subparsers.add_parser(
         "inspect",
         help="inspect text, links, and fields in a selected DOM region as JSON",
-        description="Read a DOM region without creating a snapshot. Field values are excluded.",
+        description=(
+            "Read a DOM region without creating a snapshot. The fields have no values, and "
+            "text typed in a field is never printed. The text of a region can hold the "
+            "options of a select and, with --visibility, the default text of a textarea."
+        ),
     )
     parser.add_argument(
         "--selector", default="body", help="CSS selector for the region (default: body)"

@@ -43,6 +43,12 @@ PAGES = {
         "<!doctype html><script>console.log('first page'); location.href = '/hello.html'</script>"
         "<img src='/slow.png'>"
     ),
+    "/order.html": (
+        "<!doctype html><meta http-equiv='Content-Security-Policy' "
+        "content=\"script-src 'nonce-a'\"><body><script nonce='a'>"
+        "const blocked = document.createElement('script');"
+        "blocked.textContent = '1'; document.body.append(blocked); console.log('later')</script>"
+    ),
     "/hang.html": "<!doctype html><img src='/slow.png'>",
 }
 CSP_ENTRY = {"type": "csp", "directive": "script-src-elem", "blocked": "inline", "line": 3}
@@ -158,6 +164,11 @@ def test_console_levels_and_values_keep_their_order(console: Any, site: str) -> 
         ("debug", "four"),
         ("log", "count 2 NaN true null undefined Object"),
     ]
+
+
+def test_a_violation_can_come_after_a_later_message(console: Any, site: str) -> None:
+    entries = _load(console, f"{site}/order.html")
+    assert [entry["type"] for entry in entries] == ["console", "csp"]
 
 
 def test_the_page_does_not_see_the_recorder(console: Any, site: str) -> None:

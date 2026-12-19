@@ -16,7 +16,7 @@ For guided browsing, list existing instances first, then reuse a suitable visibl
 ## Local installation
 
 - Executable: `~/.local/bin/web-view` (the uv tool default). Examples below use `web-view`; use the absolute path if PATH does not resolve it.
-- This guide was checked against version **0.25.3**. Do not run help for every new conversation or every routine command. Consult `web-view <command> -h` (or `web-view do <verb> -h`) for an unfamiliar option, a syntax error, or a version mismatch. Use `web-view --version` when investigating compatibility.
+- This guide was checked against version **0.25.4**. Do not run help for every new conversation or every routine command. Consult `web-view <command> -h` (or `web-view do <verb> -h`) for an unfamiliar option, a syntax error, or a version mismatch. Use `web-view --version` when investigating compatibility.
 - Install the bundled skill with `web-view install skill` (Codex, global by default). Use `--agent claude`, `--scope local`, or `--target <parent-skills-directory>` when needed. Re-run with `--force` after upgrading to refresh an installed copy; existing files are backed up. Maintain this skill in the web-view repository at `src/web_view/skill/`; installed copies are snapshots.
 - CLI installation uses a uv tool environment. Python imports in another interpreter are not automatically available. Prefer the CLI for browser tasks; do not install dependencies just to reproduce CLI functionality.
 
@@ -67,7 +67,7 @@ web-view inspect --selector 'form' --fields --port 9333 --frame 0
 
 The command prints JSON for the first matching region; omit the category flags to include text, links and fields. Fields do not include values. Text and link URLs may contain sensitive information, so scope results carefully. The default selector is `body`; `--frame auto` selects the top frame. Use `snap` when accessible roles, names or states are needed.
 
-For an element that may be absent from the accessibility tree, use `web-view inspect --selector 'button' --visibility --limit 20` to examine bounded visibility evidence for matching elements. Results include short text excerpts, the `hidden` attribute, computed styles and relevant ancestor evidence; input, textarea and select values are omitted. `rendered` describes a nonzero layout box and computed visibility, not every possible reason an element cannot be seen or clicked. Use the selected tab and frame, and scope output to avoid exposing unrelated content.
+For an element that may be absent from the accessibility tree, use `web-view inspect --selector 'button' --visibility --limit 20` to examine bounded visibility evidence for matching elements. Results include short text excerpts, the `hidden` attribute, computed styles and relevant ancestor evidence. The `text` of an input, a textarea or a select is `null`, and text typed in one of them is never returned; the text of an element around them can hold the options of a select and the default text of a textarea. `rendered` describes a nonzero layout box and computed visibility, not every possible reason an element cannot be seen or clicked. Use the selected tab and frame, and scope output to avoid exposing unrelated content.
 
 Use `web-view snap --stdout` for an immediate accessibility tree without saving a file. Output is limited to 16000 characters by default; a truncation marker means the tree is incomplete and may not be valid YAML. Adjust with `--max-chars N` or explicitly request the complete tree with `--max-chars 0`. Use a saved snapshot when preserving evidence or inspecting a large tree selectively is more useful. `--stdout` cannot be combined with `--image`.
 
@@ -167,9 +167,10 @@ Use `web-view console --url http://localhost:8000/` or
 to the console. It listens from before the navigation or reload until the load
 event, so it sees Content Security Policy violations and errors that a listener
 added later with `eval` misses. It prints `{"url": ..., "entries": [...]}` with
-entries in the order they happened: `csp` (`directive`, `blocked` as a URL,
+entries in the order that Chrome reports them: `csp` (`directive`, `blocked` as a URL,
 `inline` or `eval`, `source`, `line`), `console` (`level`, `text`) and
-`exception` (`text`). Exit status 0 means the page reached the load event, not
+`exception` (`text`). A `csp` entry can come after the messages of scripts that
+ran later. Exit status 0 means the page reached the load event, not
 that the page has no errors: read the entries. Messages after the load event,
 such as a late `fetch`, are not collected. When the page goes to another page
 before the load event, only the entries of the last page are printed.

@@ -224,10 +224,11 @@ web-view inspect --selector 'form' --fields --frame 0
 Choose any combination of `--text`, `--links`, and `--fields`; omitting all three
 returns all categories. The default selector is `body`, and the first matching
 region is used. Links include their text and resolved URL. Fields include labels,
-identifiers, state, and file input restrictions, but never their values. Text
-and URLs can still contain sensitive information: scope and share the output
-carefully. `--frame auto` selects the top frame; use a frame index or URL to
-inspect a child frame. Missing regions and invalid CSS selectors return an error.
+identifiers, state, and file input restrictions, but never their values. The
+text of a region can hold the options of a select. Text and URLs can still
+contain sensitive information: scope and share the output carefully.
+`--frame auto` selects the top frame; use a frame index or URL to inspect a child
+frame. Missing regions and invalid CSS selectors return an error.
 For accessible roles and names use `snap`, and for visual information use an image.
 
 To investigate elements that may be absent from the accessibility tree, request
@@ -240,7 +241,9 @@ web-view inspect --selector 'button' --visibility --limit 20 --tab unique:exampl
 This reports the total match count and up to 20 matches by default (maximum 100),
 including text excerpts, the `hidden` attribute, computed `display`, `visibility`
 and `opacity`, layout presence, and up to eight ancestors with relevant hiding
-evidence. It does not return input, textarea, or select values. Text may contain
+evidence. The `text` of an input, a textarea or a select is `null`, and text typed
+in one of them is never returned. The text of an element around them can hold the
+options of a select and the default text of a textarea. Text may contain
 sensitive information. `rendered` means a nonzero layout box and non-hidden
 computed visibility; it does not account for opacity, clipping, overlays, or every
 reason an element might be impossible to see or click. The evidence is not a
@@ -291,14 +294,15 @@ so it sees the messages of the load itself. It prints one JSON object:
 
 ```json
 {"url": "http://localhost:8000/", "entries": [
-  {"type": "csp", "directive": "script-src-elem", "blocked": "inline",
-   "source": "http://localhost:8000/", "line": 3},
   {"type": "console", "level": "log", "text": "hello"},
-  {"type": "exception", "text": "Uncaught Error: boom\n    at ..."}
+  {"type": "exception", "text": "Uncaught Error: boom\n    at ..."},
+  {"type": "csp", "directive": "script-src-elem", "blocked": "inline",
+   "source": "http://localhost:8000/", "line": 3}
 ]}
 ```
 
-Entries keep the order they happened in. A `csp` entry gives the effective
+Entries are in the order that Chrome reports them. A `csp` entry can come after
+the messages of scripts that ran later. A `csp` entry gives the effective
 directive, the blocked URL (or `inline` or `eval`), and the source file and line
 when Chrome gives them, else `null`. A `console` entry has a `level` (`log`,
 `info`, `warning`, `error` or `debug`) and its `text`. An `exception` entry is

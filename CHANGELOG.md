@@ -9,6 +9,19 @@ All notable changes to this project will be documented in this file. The format 
 - Consolidate project instructions for coding agents in `AGENTS.md`.
 - Document the release policy and reconstruct historical release notes.
 
+## [0.25.4] - 2026-12-19
+
+### Fixed
+
+- `console -h`, the README and the bundled skill say that the entries are in the
+  order that Chrome reports them, and that a `csp` entry can come after the
+  messages of scripts that ran later. They said that the entries are in the order
+  they happened.
+- `inspect -h`, the README and the bundled skill say which text of a form
+  `inspect` can print: the options of a select and, with `--visibility`, the
+  default text of a textarea. They said that these values are left out. Text
+  typed in a field is never printed.
+
 ## [0.25.3] - 2026-12-19
 
 ### Fixed
