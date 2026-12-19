@@ -8,7 +8,10 @@ import sys
 from pathlib import Path
 from typing import cast
 
+from playwright.sync_api import Error as PlaywrightError
+
 from ..cdp._evaluate import ScriptError, evaluate_data
+from ._errors import first_line, page_went_away
 from ._shared import (
     connected_tab,
     print_no_frame_found,
@@ -16,7 +19,6 @@ from ._shared import (
 )
 from ._viewport import add_viewport_argument
 
-_MAX_MESSAGE = 300
 _SCRIPT_FAILED = "error: the script failed"
 
 
@@ -37,8 +39,7 @@ def _resolve_expression(arguments: argparse.Namespace) -> str | None:
 
 
 def _print_script_failure(message: str) -> None:
-    first_line = next(iter(message.splitlines()), "")
-    print(f"{_SCRIPT_FAILED}: {first_line[:_MAX_MESSAGE]}", file=sys.stderr)
+    print(f"{_SCRIPT_FAILED}: {first_line(message)}", file=sys.stderr)
 
 
 def _failure_without_message(error: ScriptError) -> str:
@@ -67,6 +68,13 @@ def handle(arguments: argparse.Namespace) -> int:
         except ScriptError as error:
             arguments.logged_error = _failure_without_message(error)
             _print_script_failure(str(error))
+            return 1
+        except PlaywrightError as error:
+            if not page_went_away(error):
+                raise
+            print(
+                "error: the page went to another address before the script ended", file=sys.stderr
+            )
             return 1
         except (TypeError, ValueError):
             print("error: eval result is not JSON-serialisable", file=sys.stderr)
@@ -103,7 +111,10 @@ A script that throws, does not parse, or returns a rejected promise prints one
 line to stderr, nothing to stdout, and exits 1:
   error: the script failed: <first line of the message, at most 300 characters>
 To read the stack, catch the error in the script and return `error.stack`.
-The usage log, when it is on, keeps only the type of the error, not the message.
+A page that loads again or goes away before the script ends gives, in the same way:
+  error: the page went to another address before the script ended
+The usage log, when it is on, keeps only the type of the error
+of a script, not the message.
 
 `--frame` targets a frame (index, URL substring, or 'auto'; default 'auto',
 the top frame).

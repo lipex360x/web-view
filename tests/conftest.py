@@ -3,6 +3,8 @@ from __future__ import annotations
 import contextlib
 import os
 import socket
+import subprocess
+import sys
 from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
@@ -14,6 +16,25 @@ from playwright.sync_api import sync_playwright
 
 from web_view import cdp as cdp_module
 from web_view.cdp._lifecycle import _resolve_chrome_binary
+
+RUN_CLI = "import sys; from web_view.cli import main; sys.exit(main())"
+
+
+def run_cli(
+    *tokens: str, log: Path | None = None, script: str = ""
+) -> subprocess.CompletedProcess[str]:
+    """Run the command in its own process, as a user does. `log` turns the usage log on."""
+    environment = {**os.environ}
+    if log is not None:
+        environment["WEB_VIEW_USAGE_LOG"] = str(log)
+    return subprocess.run(
+        [sys.executable, "-c", RUN_CLI, *tokens],
+        env=environment,
+        input=script,
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
 
 
 @pytest.fixture(autouse=True)

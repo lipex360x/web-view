@@ -17,13 +17,12 @@ import pytest
 
 from web_view.cli import main
 
-from .conftest import FakeInstance, make_fake_page
+from .conftest import RUN_CLI, FakeInstance, make_fake_page, run_cli
 
 FIELDS = ["started", "seconds", "command", "arguments", "exit", "error", "version"]
 SCRIPT_FIELDS = ["script_sha", "script_characters", "script_start"]
 TITLE = "document.title"
 LONG_SCRIPT = "document.querySelector('main')  // " + "private " * 40
-RUN_CLI = "import sys; from web_view.cli import main; sys.exit(main())"
 
 
 @pytest.fixture
@@ -313,27 +312,13 @@ def test_runs_at_the_same_time_do_not_mix_their_lines(tmp_path: Path) -> None:
     assert {line["arguments"][0] for line in _lines(log)} == {f"--bogus{i}" for i in range(8)}
 
 
-def _cli(log: Path | None, *tokens: str, script: str = "") -> subprocess.CompletedProcess[str]:
-    environment = {**os.environ}
-    if log is not None:
-        environment["WEB_VIEW_USAGE_LOG"] = str(log)
-    return subprocess.run(
-        [sys.executable, "-c", RUN_CLI, *tokens],
-        env=environment,
-        input=script,
-        capture_output=True,
-        text=True,
-        timeout=60,
-    )
-
-
 def test_real_chrome_runs_print_the_same_with_and_without_the_log(
     chrome_port: int, tmp_path: Path
 ) -> None:
     log = tmp_path / "usage.jsonl"
     port = ("--port", str(chrome_port))
     page = "data:text/html,<title>Secret title</title><button>Save</button>"
-    assert _cli(None, "navigate", "--url", page, *port).returncode == 0
+    assert run_cli("navigate", "--url", page, *port).returncode == 0
     runs = [
         (("state", *port), "", 0),
         (("eval", "--js", "-", *port), TITLE, 0),
@@ -341,8 +326,8 @@ def test_real_chrome_runs_print_the_same_with_and_without_the_log(
         (("do", "click", "--role", "button", "--name", "No", "--timeout", "1", *port), "", 1),
     ]
     for tokens, script, status in runs:
-        plain = _cli(None, *tokens, script=script)
-        logged = _cli(log, *tokens, script=script)
+        plain = run_cli(*tokens, script=script)
+        logged = run_cli(*tokens, log=log, script=script)
         assert (plain.returncode, logged.returncode) == (status, status)
         assert plain.stdout == logged.stdout
         assert plain.stderr.splitlines()[:1] == logged.stderr.splitlines()[:1]

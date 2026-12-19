@@ -137,8 +137,7 @@ def test_a_navigation_that_stops_the_script_is_not_a_failure_of_the_script(
     port: str, capsys: Any
 ) -> None:
     script = "location.reload(); new Promise(resolve => setTimeout(resolve, 10000))"
-    with pytest.raises(Error, match="Execution context was destroyed"):
-        main(["eval", "--js", script, "--port", port])
+    assert main(["eval", "--js", script, "--port", port]) == 1
     assert PREFIX not in capsys.readouterr().err
 
 
