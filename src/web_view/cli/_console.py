@@ -43,8 +43,9 @@ Each entry has a "type":
 
 The command listens from before the navigation or reload until the load event
 of the selected tab. Messages from before the command, or after the load event,
-are not printed. The exit status is 0 whenever the page reached the load event,
-whatever the entries say.
+are not printed. When the page goes to another page before the load event, only
+the entries of the last page are printed. The exit status is 0 whenever the page
+reached the load event, whatever the entries say.
 
 Examples:
   web-view console --url http://localhost:8000/ --port 9333

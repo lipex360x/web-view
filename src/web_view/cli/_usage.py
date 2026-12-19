@@ -302,10 +302,10 @@ characters. A script counts as the same only when its whole text is the same,
 with the line break at its end. Help, --version and `web-view usage` add no line.
 
 The file holds what was typed: addresses, selectors, the text of `do fill
---value` and the start of scripts. A line holds no content of a page: of the
-error of a script, it keeps the type only, as in `error: the script failed
-(TypeError)`. Keep the file out of a repository. web-view never sends it
-anywhere.
+--value`, the JSON of `eval --argument` and the start of scripts. A line holds no
+content of a page: of the error of a script, it keeps the type only, as in
+`error: the script failed (TypeError)`. Keep the file out of a repository.
+web-view never sends it anywhere.
 
 The report has one line for each command, then the 20 most used scripts of
 `eval`. A script that comes back many times can be a command that web-view lacks.
@@ -315,8 +315,9 @@ has the command that removes the runs from before last month.
 Only --clear removes runs. Alone, it removes all of them and deletes the file,
 with the lines that cannot be read. With --before, it keeps the runs from that
 day on, in UTC, and the lines that cannot be read, and deletes the file when
-nothing is left. A failure leaves the log as it was. Another command that ends
-at the same moment as --clear can lose its line.
+nothing is left. With no run to remove, it changes no file. A failure leaves the
+log as it was. Another command that ends at the same moment as --clear can lose
+its line.
 """
 
 

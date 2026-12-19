@@ -39,6 +39,10 @@ PAGES = {
         "<!doctype html><meta http-equiv='Content-Security-Policy' "
         "content=\"script-src 'unsafe-inline'\"><script>try { eval('1') } catch (_) {}</script>"
     ),
+    "/leave.html": (
+        "<!doctype html><script>console.log('first page'); location.href = '/hello.html'</script>"
+        "<img src='/slow.png'>"
+    ),
     "/hang.html": "<!doctype html><img src='/slow.png'>",
 }
 CSP_ENTRY = {"type": "csp", "directive": "script-src-elem", "blocked": "inline", "line": 3}
@@ -134,6 +138,15 @@ def test_an_unhandled_rejection_is_an_exception_entry(console: Any, site: str) -
 
 def test_a_page_with_no_script_has_no_entries(console: Any, site: str) -> None:
     assert _load(console, f"{site}/empty.html") == []
+
+
+def test_a_page_that_leaves_before_its_load_event_has_no_entries(console: Any, site: str) -> None:
+    exit_code, report, error = console("--url", f"{site}/leave.html")
+    assert (exit_code, error) == (0, "")
+    assert report == {
+        "url": f"{site}/hello.html",
+        "entries": [{"type": "console", "level": "log", "text": "hello"}],
+    }
 
 
 def test_console_levels_and_values_keep_their_order(console: Any, site: str) -> None:

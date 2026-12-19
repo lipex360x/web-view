@@ -368,6 +368,12 @@ def test_clear_before_a_day_keeps_the_lines_it_cannot_read(log: Path, capsys: An
     assert log.read_bytes() == unread
 
 
+def test_clear_alone_keeps_a_log_with_no_run_to_remove(log: Path, capsys: Any) -> None:
+    log.write_bytes(b"not json\n")
+    assert _output(capsys, "--clear") == "no run in the usage log\n"
+    assert log.read_bytes() == b"not json\n"
+
+
 def test_clear_alone_also_deletes_the_lines_it_cannot_read(log: Path, capsys: Any) -> None:
     log.write_bytes(json.dumps(_run("list")).encode() + b"\nnot json\n")
     assert _output(capsys, "--clear") == f"removed 1 runs, kept 0: {log}\n"

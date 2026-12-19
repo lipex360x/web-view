@@ -9,6 +9,19 @@ All notable changes to this project will be documented in this file. The format 
 - Consolidate project instructions for coding agents in `AGENTS.md`.
 - Document the release policy and reconstruct historical release notes.
 
+## [0.24.5] - 2026-12-19
+
+### Fixed
+
+- Correct texts that did not match the code. No command changes its behavior.
+  - `console -h`, the README and the bundled skill now say that only the entries
+    of the last page are printed when the page goes to another page before the
+    load event.
+  - `usage -h` said that `--clear` alone always deletes the file. With no run to
+    remove, it changes no file.
+  - `usage -h` and the bundled skill now say that the usage log also holds the
+    JSON of `eval --argument`.
+
 ## [0.24.4] - 2026-12-19
 
 ### Fixed
