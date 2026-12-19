@@ -16,7 +16,7 @@ For guided browsing, list existing instances first, then reuse a suitable visibl
 ## Local installation
 
 - Executable: `~/.local/bin/web-view` (the uv tool default). Examples below use `web-view`; use the absolute path if PATH does not resolve it.
-- This guide was checked against version **0.22.3**. Do not run help for every new conversation or every routine command. Consult `web-view <command> -h` (or `web-view do <verb> -h`) for an unfamiliar option, a syntax error, or a version mismatch. Use `web-view --version` when investigating compatibility.
+- This guide was checked against version **0.23.0**. Do not run help for every new conversation or every routine command. Consult `web-view <command> -h` (or `web-view do <verb> -h`) for an unfamiliar option, a syntax error, or a version mismatch. Use `web-view --version` when investigating compatibility.
 - Install the bundled skill with `web-view install skill` (Codex, global by default). Use `--agent claude`, `--scope local`, or `--target <parent-skills-directory>` when needed. Re-run with `--force` after upgrading to refresh an installed copy; existing files are backed up. Maintain this skill in the web-view repository at `src/web_view/skill/`; installed copies are snapshots.
 - CLI installation uses a uv tool environment. Python imports in another interpreter are not automatically available. Prefer the CLI for browser tasks; do not install dependencies just to reproduce CLI functionality.
 
@@ -35,6 +35,8 @@ Use the evidence already obtained: if a focused inspection answers the user's qu
 ## Notice tool gaps
 
 While completing the user's task, also evaluate whether web-view supports the workflow efficiently. You may use JavaScript when needed; it is not prohibited. Whenever you write an ad hoc JavaScript query or script because a web-view command does not provide the needed information, explicitly tell the user what capability was missing, even if the main task succeeds. Suggest a backlog issue if the need could recur; distinguish an observed limitation from a confirmed general product defect. Do the same for confusing failures or workarounds that could affect future sessions. Do not omit this observation just because the user's request did not ask for a tool review. Open an issue only when the user asks for it or agrees; run `web-view issue guide` first and follow it. Avoid treating a one-off site-specific need as proof that every page needs the same feature.
+
+The user can turn on a usage log by setting `WEB_VIEW_USAGE_LOG` to a file path. It is off by default: do not turn it on yourself. When it is on, each run adds one line to that file, and `web-view usage` (with `--since YYYY-MM-DD` or `--json`) shows the runs and failures of each command and the scripts of `eval` that were used most. Use those counts as evidence for a tool gap. The file holds what was typed, including addresses, selectors, the text of `do fill --value` and the first 80 characters of scripts, so do not commit it or paste its lines in an issue. To keep a secret out of it, pass the text to `do fill` through stdin.
 
 ## Instance, tab, and frame selection
 

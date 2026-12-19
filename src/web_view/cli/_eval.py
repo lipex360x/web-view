@@ -37,6 +37,7 @@ def handle(arguments: argparse.Namespace) -> int:
     expression = _resolve_expression(arguments)
     if expression is None:
         return 1
+    arguments.script = expression
     try:
         argument = json.loads(arguments.argument) if arguments.argument is not None else None
     except json.JSONDecodeError as error:
