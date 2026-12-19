@@ -9,6 +9,14 @@ All notable changes to this project will be documented in this file. The format 
 - Consolidate project instructions for coding agents in `AGENTS.md`.
 - Document the release policy and reconstruct historical release notes.
 
+## [0.24.2] - 2026-12-19
+
+### Fixed
+
+- The package declares `playwright>=1.59`. It declared `playwright>=1.40`, but
+  `web-view snap` ended with a traceback on every version below 1.59. An
+  installer now refuses an older Playwright beside `web-view`.
+
 ## [0.24.1] - 2026-12-19
 
 ### Fixed

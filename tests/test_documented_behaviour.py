@@ -6,6 +6,7 @@ import argparse
 import ast
 import json
 import re
+import tomllib
 from hashlib import sha256
 from importlib import metadata
 from importlib.resources import files
@@ -318,3 +319,10 @@ def test_issue_check_help_says_the_form_rules_cover_optional_sections(capsys: An
 def test_readme_asks_for_a_playwright_with_the_page_snapshot() -> None:
     lines = [line.strip() for line in _readme().splitlines() if '"playwright>=' in line]
     assert lines == ['"playwright>=1.59",']
+
+
+def test_package_declares_the_playwright_that_the_readme_names() -> None:
+    project_path = Path(__file__).parent.parent / "pyproject.toml"
+    project = tomllib.loads(project_path.read_text(encoding="utf-8"))["project"]
+    declared = [line for line in project["dependencies"] if line.startswith("playwright")]
+    assert declared == re.findall(r'"(playwright>=[^"]*)"', _readme())
