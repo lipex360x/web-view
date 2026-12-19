@@ -34,6 +34,7 @@ _USER_DATA_DIR_RE = re.compile(r'--user-data-dir=("([^"]+)"|(\S+))')
 _HELPER_MARKERS: tuple[str, ...] = (" --type=", "Chrome Helper", "Chromium Helper")
 _WMIC_MIN_PARTS = 3
 _PS_EXPECTED_PARTS = 2
+_LAST_PORT = 65535
 
 
 def _resolve_chrome_binary() -> str:
@@ -260,6 +261,17 @@ def _stop_by_pids(target_pids: list[int]) -> int:
     return killed
 
 
+def find_port_problem(port: int) -> str | None:
+    """Say why `port` cannot name one instance, or return None for a real port.
+
+    `list_cdp_instances` gives port 0 to every instance of unknown port, so 0
+    would select all of them.
+    """
+    if 0 < port <= _LAST_PORT:
+        return None
+    return f"port {port} means that the port of an instance is not known"
+
+
 def stop_chrome(
     *,
     port: int | None = None,
@@ -268,11 +280,16 @@ def stop_chrome(
 ) -> int:
     """Terminate Chrome by port, pid, or Popen handle. Returns count killed.
 
-    Exactly one of `port`, `pid`, or `process` must be given.
+    Exactly one of `port`, `pid`, or `process` must be given. A `port` that is
+    not between 1 and 65535 raises `ValueError` and ends nothing: 0 is the port
+    of every instance whose port is not known. Use `pid` for such an instance.
     """
     given = sum(value is not None for value in (port, pid, process))
     if given != 1:
         raise ValueError("pass exactly one of port=, pid=, process=")
+    problem = None if port is None else find_port_problem(port)
+    if problem is not None:
+        raise ValueError(f"{problem}; stop_chrome needs a real port")
 
     if process is not None:
         return _stop_process_handle(process)

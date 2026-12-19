@@ -9,6 +9,17 @@ All notable changes to this project will be documented in this file. The format 
 - Consolidate project instructions for coding agents in `AGENTS.md`.
 - Document the release policy and reconstruct historical release notes.
 
+## [0.24.6] - 2026-12-19
+
+### Fixed
+
+- `web-view stop --port 0` ends nothing and exits 1 with one error line. It
+  ended every Chrome whose port is not known, all at once, because `web-view
+  list` shows each of them with port 0. A negative port, or one above 65535,
+  gets the same refusal.
+- `cdp.stop_chrome(port=...)` raises `ValueError` for the same ports. `pid=` and
+  `process=` do not change.
+
 ## [0.24.5] - 2026-12-19
 
 ### Fixed
