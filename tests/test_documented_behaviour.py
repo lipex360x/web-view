@@ -409,3 +409,21 @@ def test_documents_say_that_an_error_of_the_browser_is_one_line(capsys: Any) -> 
         assert "error: the browser refused the operation (" in " ".join(text.split())
     assert "port 9222 already has a CDP-listening Chrome" in _help(capsys, "start")
     assert "is not valid CSS" in _help(capsys, "snap")
+
+
+def test_documents_say_which_port_start_refuses(capsys: Any) -> None:
+    for text in (_help(capsys, "start"), _readme()):
+        flat = " ".join(text.split())
+        assert "port in use" not in flat
+        assert "port where a Chrome with CDP already listens" in flat
+
+
+def test_documents_say_where_issue_check_prints_the_problems(capsys: Any, tmp_path: Path) -> None:
+    for text in (_help(capsys), _readme()):
+        assert "`issue check` prints the problems of a body on stdout" in " ".join(text.split())
+    body = tmp_path / "body.md"
+    body.write_text("## Cases\n", encoding="utf-8")
+    assert main(["issue", "check", str(body), "--type", "defect"]) == 1
+    printed = capsys.readouterr()
+    assert "`Cases` is empty" in printed.out
+    assert printed.err == ""

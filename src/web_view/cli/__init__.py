@@ -44,7 +44,8 @@ DESCRIPTION = "Drive Chrome over CDP. Run 'web-view <command> -h' for details."
 EPILOG = """\
 Errors:
   A run that fails prints its error on stderr and exits with a status that is
-  not 0. A refusal of the browser is one line: `error: ` and its message.
+  not 0. `issue check` prints the problems of a body on stdout.
+  A refusal of the browser is one line: `error: ` and its message.
   `wait`, `state`, `perf` and `console` put their own words before the message.
   Every command that takes `--port` refuses 0, the port of an instance whose
   port is not known, and any other number that is not from 1 to 65535.
