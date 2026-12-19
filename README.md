@@ -63,7 +63,7 @@ Add to your `pyproject.toml`:
 ```toml
 dependencies = [
   "web-view @ git+https://github.com/lipex360x/web-view",
-  "playwright>=1.40",
+  "playwright>=1.59",
 ]
 ```
 
@@ -155,7 +155,7 @@ web-view snap top --image --region height=50%                        # top half 
 web-view snap row --image --selector '#panel' --region x=0,width=100%  # panel band, full width
 ```
 
-`--region` keys are `x`, `y`, `width`, `height`, in CSS pixels or a percentage of the current viewport, measured from the visible top-left corner. Omitted keys stay loose: they follow the targets, or reach the viewport edge without targets. The clip is clamped to the document. A target with no visible match exits 1 without writing files.
+`--region` keys are `x`, `y`, `width`, `height`, in CSS pixels or a percentage of the current viewport, measured from the visible top-left corner. Omitted keys stay loose: they follow the targets, or reach the viewport edge without targets. The clip is clamped to the document. A match counts as visible when it has a size, also with `visibility: hidden`. A target with no visible match exits 1 without writing files.
 
 To capture the page at another size, such as a phone width, add `--viewport`. See [Responsive checks](#responsive-checks):
 

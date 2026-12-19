@@ -184,7 +184,8 @@ Examples:
   web-view issue check body.md --type capability
 
 It reports:
-  - a required section that is missing, repeated, empty or out of order
+  - a required section that is missing
+  - a section that is repeated, empty or out of order
   - a level-2 heading (`## Title`) that the type does not have in the table
   - an item of `Done when` that is not a checkbox, or no item at all
   - a path of a home directory, such as /Users/<name>/ or /home/<name>/

@@ -9,6 +9,19 @@ All notable changes to this project will be documented in this file. The format 
 - Consolidate project instructions for coding agents in `AGENTS.md`.
 - Document the release policy and reconstruct historical release notes.
 
+## [0.23.1] - 2026-12-19
+
+### Fixed
+
+- Correct texts that did not match the code. No command changes its behavior.
+  - `snap -h`, the README and the bundled skill now say that a target of
+    `snap --image` counts as visible when it has a size, also with
+    `visibility: hidden`.
+  - `issue check -h` said that only a required section is checked for
+    repetition, content and order. Every section is.
+  - The README example for a library dependency asks for `playwright>=1.59`.
+    Older versions do not have the page snapshot that `snap` uses.
+
 ## [0.23.0] - 2026-12-19
 
 ### Added

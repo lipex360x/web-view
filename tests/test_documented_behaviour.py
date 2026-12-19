@@ -16,6 +16,7 @@ import pytest
 
 from web_view import cdp
 from web_view.cli import _build_parser, main
+from web_view.cli._issue._check import find_problems
 
 
 def _help(capsys: Any, *command: str) -> str:
@@ -283,3 +284,32 @@ def test_readme_says_navigate_and_tab_accept_the_unique_selector() -> None:
     assert len(paragraphs) == 2
     for paragraph in paragraphs:
         assert "`unique:<substring>`" in paragraph
+
+
+def test_documents_say_a_hidden_element_with_a_size_is_captured(
+    browser_page: Any, capsys: Any
+) -> None:
+    browser_page.set_content(
+        '<p id="unseen" style="visibility: hidden">a</p><p id="absent" style="display: none">b</p>'
+    )
+    assert len(cdp.element_boxes(browser_page, "#unseen")) == 1
+    assert cdp.element_boxes(browser_page, "#absent") == []
+    for text in (_help(capsys, "snap"), _skill(), _readme()):
+        flat = " ".join(text.split())
+        assert "counts as visible when it has a size" in flat
+        assert "also with `visibility: hidden`" in flat
+
+
+def test_issue_check_help_says_the_form_rules_cover_optional_sections(capsys: Any) -> None:
+    text = _help(capsys, "issue", "check")
+    assert "a required section that is missing, repeated" not in text
+    assert "a required section that is missing" in text
+    assert "a section that is repeated, empty or out of order" in text
+    problems = find_problems("## Cases\n\n## Cases\n\nx\n\n## Scope\n\nx\n", "defect")
+    for problem in ("`Cases` is empty", "`Cases` is repeated", "must come before `Cases`"):
+        assert any(problem in line for line in problems)
+
+
+def test_readme_asks_for_a_playwright_with_the_page_snapshot() -> None:
+    lines = [line.strip() for line in _readme().splitlines() if '"playwright>=' in line]
+    assert lines == ['"playwright>=1.59",']
