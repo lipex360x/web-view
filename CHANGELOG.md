@@ -9,6 +9,20 @@ All notable changes to this project will be documented in this file. The format 
 - Consolidate project instructions for coding agents in `AGENTS.md`.
 - Document the release policy and reconstruct historical release notes.
 
+## [0.24.0] - 2026-12-19
+
+### Added
+
+- `web-view usage --clear` removes every run from the usage log and deletes the
+  file. With `--before YYYY-MM-DD` it removes only the runs that started before
+  that day, in UTC. No other command removes a line, and a failure leaves the log
+  as it was.
+- `web-view usage` ends with the path of the log and its size. Over 5 MB, one
+  more line gives the command that removes the runs from before last month.
+- `web-view usage --json` has a key `log` with `path` and `bytes`.
+- `web-view usage -h` ends with the path of the log and its size, or says that
+  the log is off.
+
 ## [0.23.3] - 2026-12-19
 
 ### Fixed

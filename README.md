@@ -318,6 +318,8 @@ web-view eval --js "document.title"
 web-view usage                        # sum of the runs
 web-view usage --since 2026-12-01     # only from that day on, in UTC
 web-view usage --json                 # the same rows as one JSON object
+web-view usage --clear --before 2026-12-01   # remove the runs from before that day
+web-view usage --clear                # remove every run and delete the file
 ```
 
 ```
@@ -326,7 +328,13 @@ eval: 2 runs, 0 failed, 0.6 s in all
 scripts of eval, most used first:
   2 runs  14 characters  a37bf3152178  document.title
 3 runs since 2026-12-19
+log: /home/me/web-view-usage.jsonl, 812 B
 ```
+
+The last line has the path of the log and its size, also when there is no run.
+`--json` has them in `log`, as `path` and `bytes`, and `web-view usage -h` ends
+with the same line. When the log has more than 5 MB, one more line has the command
+that removes the runs from before last month.
 
 Each run adds one JSON object on one line. The file and its directories are
 created when missing:
@@ -353,8 +361,17 @@ created when missing:
 The file holds what was typed: addresses, selectors, the text of `do fill
 --value`, the JSON of `eval --argument`, and the start of scripts. Keep it out of
 a repository. To keep a password out of the log, pass it to `do fill` through
-stdin. `web-view` creates the file readable only by you, never sends it anywhere,
-and never empties it: move or delete the file to start again.
+stdin. `web-view` creates the file readable only by you and never sends it anywhere.
+
+Only `web-view usage --clear` removes runs:
+
+- Alone, it removes every run and deletes the file, with the lines that cannot be
+  read.
+- With `--before`, it removes the runs that started before that day, in UTC. The
+  others keep their order. A line that cannot be read is kept and counted in
+  `kept`. When nothing is left, the file is deleted.
+- With no run to remove, it changes no file. A failure leaves the log as it was.
+- Another command that ends at the same moment can lose its line.
 
 ### 4. Click, fill, and press without leaving the shell
 
@@ -495,6 +512,7 @@ web-view issue guide [--skeleton defect|capability] # how to open an issue about
 web-view issue facts [--port PORT]                 # versions, ready to paste
 web-view issue check FILE --type defect|capability # form of an issue body
 web-view usage    [--since YYYY-MM-DD] [--json]    # sum the usage log (off by default)
+web-view usage    --clear [--before YYYY-MM-DD]    # remove runs from the usage log
 ```
 
 `web-view navigate` reuses an existing CDP Chrome. Without `--tab` / `--new-tab` it targets the first tab (the same tab `start --url` would touch). `--tab` accepts a 0-based index (negatives count from the end), a URL substring (first match wins), or `unique:<substring>`, which requires exactly one URL match; `--new-tab` opens a fresh tab instead. The two flags are mutually exclusive.

@@ -40,7 +40,8 @@ DESCRIPTION = "Drive Chrome over CDP. Run 'web-view <command> -h' for details."
 EPILOG = """\
 Usage log (off by default):
   Set WEB_VIEW_USAGE_LOG to a file path to add one line to it for each run.
-  `web-view usage` sums the runs; `web-view usage -h` says what a line holds.
+  `web-view usage` sums the runs and `web-view usage --clear` removes them;
+  `web-view usage -h` says what a line holds.
 
 Library mode (programmatic use):
   from web_view import cdp
