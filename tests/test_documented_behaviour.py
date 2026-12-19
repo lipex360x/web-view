@@ -145,6 +145,7 @@ def test_documents_say_how_to_turn_on_the_usage_log_and_what_it_holds(capsys: An
         assert "WEB_VIEW_USAGE_LOG" in text
         assert "web-view usage" in text
         assert "first 80 characters" in " ".join(text.split())
+        assert "content of a page" in " ".join(text.split())
     assert "out of a repository" in " ".join(section.split())
     assert "WEB_VIEW_USAGE_LOG" in _help(capsys)
 

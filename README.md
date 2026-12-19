@@ -348,13 +348,17 @@ created when missing:
 
 - `error` is the first line on stderr of a run that failed, at most 200
   characters. For a usage error it is the line with the message of the parser.
+  For a script of `eval` that failed it is `error: the script failed (<type>)`,
+  without the message. The type is `Error`, `EvalError`, `RangeError`,
+  `ReferenceError`, `SyntaxError`, `TypeError`, `URIError`, `AggregateError` or
+  `DOMException`. For anything else it is `error: the script failed`.
 - The last three fields are only on the lines of `eval`, when the text of the
   script is known: a digest, the length, and the first 80 characters. Two scripts
   have the same digest only when their whole text is the same, so a line break at
   the end counts.
-- A line never holds the output of a command or the rest of a script. It holds
-  content of a page only when a script of `eval` fails with that content in its
-  message, as in `throw new Error(document.title)`: `error` keeps the message.
+- A line never holds the output of a command, the content of a page or the rest
+  of a script. Versions 0.23.3 to 0.24.3 kept the message of a script that
+  failed, which can quote the page. `web-view usage --clear` removes those lines.
 - `-h`, `--version` and `web-view usage` add no line.
 - A log that cannot be written adds a warning on stderr and changes nothing else.
 
