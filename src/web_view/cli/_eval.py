@@ -8,13 +8,15 @@ import sys
 from pathlib import Path
 from typing import cast
 
-from ..cdp._evaluate import evaluate_data
+from ..cdp._evaluate import ScriptError, evaluate_data
 from ._shared import (
     connected_tab,
     print_no_frame_found,
     resolve_target_frame,
 )
 from ._viewport import add_viewport_argument
+
+_MAX_MESSAGE = 300
 
 
 def _resolve_expression(arguments: argparse.Namespace) -> str | None:
@@ -31,6 +33,11 @@ def _resolve_expression(arguments: argparse.Namespace) -> str | None:
     if arguments.javascript_expression == "-":
         return sys.stdin.read()
     return cast(str, arguments.javascript_expression)
+
+
+def _print_script_failure(message: str) -> None:
+    first_line = next(iter(message.splitlines()), "")
+    print(f"error: the script failed: {first_line[:_MAX_MESSAGE]}", file=sys.stderr)
 
 
 def handle(arguments: argparse.Namespace) -> int:
@@ -52,6 +59,9 @@ def handle(arguments: argparse.Namespace) -> int:
             return 1
         try:
             rendered = json.dumps(evaluate_data(root, expression, argument), allow_nan=False)
+        except ScriptError as error:
+            _print_script_failure(str(error))
+            return 1
         except (TypeError, ValueError):
             print("error: eval result is not JSON-serialisable", file=sys.stderr)
             return 1
@@ -82,6 +92,11 @@ Infinity, -Infinity or a Date, also inside an object or an array. Return plain
 values from a node, such as its textContent. `undefined` prints null. The
 content of some objects is lost without an error: a `Map` or a `Set` prints `{}`.
 Convert it first, for example with `Array.from(value)`.
+
+A script that throws, does not parse, or returns a rejected promise prints one
+line to stderr, nothing to stdout, and exits 1:
+  error: the script failed: <first line of the message, at most 300 characters>
+To read the stack, catch the error in the script and return `error.stack`.
 
 `--frame` targets a frame (index, URL substring, or 'auto'; default 'auto',
 the top frame).

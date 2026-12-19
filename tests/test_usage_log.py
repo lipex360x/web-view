@@ -350,7 +350,7 @@ def test_real_chrome_runs_print_the_same_with_and_without_the_log(
     assert [line["command"] for line in lines] == ["state", "eval", "eval", "do click"]
     assert [line["exit"] for line in lines] == [0, 0, 1, 1]
     assert lines[1]["script_start"] == TITLE
-    assert lines[2]["error"] == "Traceback (most recent call last):"
+    assert lines[2].pop("error") == "error: the script failed: Error: Secret title"
     assert lines[3]["error"].startswith("timeout: click on role 'button', name 'No'")
     assert lines[3]["seconds"] >= 1
-    assert "Secret title" not in log.read_text()
+    assert "Secret title" not in json.dumps(lines)

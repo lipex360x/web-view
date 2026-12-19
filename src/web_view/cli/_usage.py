@@ -177,7 +177,8 @@ characters. A script counts as the same only when its whole text is the same,
 with the line break at its end. Help, --version and `web-view usage` add no line.
 
 The file holds what was typed: addresses, selectors, the text of `do fill
---value` and the start of scripts. Keep it out of a repository. web-view never
+--value` and the start of scripts. It also holds the message of a script that
+failed, which can quote the page. Keep it out of a repository. web-view never
 sends it anywhere and never empties it: delete or move the file to start again.
 
 The report has one line for each command, then the 20 most used scripts of
