@@ -16,7 +16,7 @@ For guided browsing, list existing instances first, then reuse a suitable visibl
 ## Local installation
 
 - Executable: `~/.local/bin/web-view` (the uv tool default). Examples below use `web-view`; use the absolute path if PATH does not resolve it.
-- This guide was checked against version **0.23.1**. Do not run help for every new conversation or every routine command. Consult `web-view <command> -h` (or `web-view do <verb> -h`) for an unfamiliar option, a syntax error, or a version mismatch. Use `web-view --version` when investigating compatibility.
+- This guide was checked against version **0.23.2**. Do not run help for every new conversation or every routine command. Consult `web-view <command> -h` (or `web-view do <verb> -h`) for an unfamiliar option, a syntax error, or a version mismatch. Use `web-view --version` when investigating compatibility.
 - Install the bundled skill with `web-view install skill` (Codex, global by default). Use `--agent claude`, `--scope local`, or `--target <parent-skills-directory>` when needed. Re-run with `--force` after upgrading to refresh an installed copy; existing files are backed up. Maintain this skill in the web-view repository at `src/web_view/skill/`; installed copies are snapshots.
 - CLI installation uses a uv tool environment. Python imports in another interpreter are not automatically available. Prefer the CLI for browser tasks; do not install dependencies just to reproduce CLI functionality.
 
@@ -40,7 +40,7 @@ The user can turn on a usage log by setting `WEB_VIEW_USAGE_LOG` to a file path.
 
 ## Instance, tab, and frame selection
 
-- With exactly one CDP Chrome, `--port` is optional. With zero or multiple instances, commands requiring an instance fail and show guidance or candidate ports. Use an explicit port when several instances exist or isolation matters.
+- With exactly one CDP Chrome, `--port` is optional. With zero or multiple instances, commands requiring an instance fail with exit status 1 and say how to continue: with several, the message has one `--port <port>` line for each instance, so run the same command again with the right one (`web-view list` shows what each one has open). An instance listed with port `0` has an unknown port: it does not count, and no command can work with its tabs. Use an explicit port when several instances exist or isolation matters.
 - Most tab-aware commands accept `--tab`: a zero-based index, negative index counted from the end, URL substring (first match wins), or `unique:<substring>`, which requires exactly one matching tab. The default is the first tab. Verify the target rather than assuming the foreground tab is selected.
 - `navigate --new-tab` opens a new tab and is mutually exclusive with `--tab`.
 - `snap` accepts `--tab` or the older `--url-contains` (mutually exclusive). `unique:<substring>` requires exactly one matching tab.

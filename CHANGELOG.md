@@ -9,6 +9,19 @@ All notable changes to this project will be documented in this file. The format 
 - Consolidate project instructions for coding agents in `AGENTS.md`.
 - Document the release policy and reconstruct historical release notes.
 
+## [0.23.2] - 2026-12-19
+
+### Fixed
+
+- With several CDP Chrome instances and no `--port`, a command no longer prints
+  `web-view stop --port <port>` lines. It prints one `--port <port>` line for
+  each instance, in ascending order, and names `web-view list`. Only
+  `web-view stop` prints complete `web-view stop --port <port>` lines.
+- An instance whose port is not known (port `0` in `web-view list`) no longer
+  counts when `--port` is omitted. One normal instance next to it is used
+  without `--port`. When it is the only instance, the command says that no
+  instance is running, and `web-view stop` does not stop it.
+
 ## [0.23.1] - 2026-12-19
 
 ### Fixed

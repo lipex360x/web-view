@@ -52,11 +52,7 @@ Record:
 - the exact command, its output and its exit status (`echo $?` right after the command)
 - the date
 
-Then stop only the Chrome started for this check, with its port:
-
-```bash
-web-view stop --port 9555
-```
+Then stop only the Chrome started for this check: run `web-view stop` with its `--port`.
 
 ## 3. Write the issue
 

@@ -498,7 +498,17 @@ web-view usage    [--since YYYY-MM-DD] [--json]    # sum the usage log (off by d
 
 `web-view navigate` reuses an existing CDP Chrome. Without `--tab` / `--new-tab` it targets the first tab (the same tab `start --url` would touch). `--tab` accepts a 0-based index (negatives count from the end), a URL substring (first match wins), or `unique:<substring>`, which requires exactly one URL match; `--new-tab` opens a fresh tab instead. The two flags are mutually exclusive.
 
-`web-view snap` prints one absolute YAML path by default. With `--image`, it prints two absolute paths (PNG then ARIA YAML), composable with `head`, `xargs`, etc. Missing pre-conditions (no CDP Chrome on the given port, multiple instances when `--port` is omitted) produce structured guidance on stderr instead of raw Playwright tracebacks. This applies to every command that needs a running Chrome.
+`web-view snap` prints one absolute YAML path by default. With `--image`, it prints two absolute paths (PNG then ARIA YAML), composable with `head`, `xargs`, etc. Missing pre-conditions (no CDP Chrome on the given port, multiple instances when `--port` is omitted) produce structured guidance on stderr instead of raw Playwright tracebacks. This applies to every command that needs a running Chrome. With several instances and no `--port`, the message has one line for each port that can be selected:
+
+```console
+$ web-view snap --stdout
+error: 2 CDP Chrome instances are running; add --port <port>:
+  --port 9222
+  --port 9333
+web-view list shows what each one has open.
+```
+
+An instance that `web-view list` shows with port `0` has an unknown port. A command without `--port` does not count it and never uses it.
 
 By default the ARIA YAML recurses into same-origin iframes: each `- iframe` leaf is expanded in place, with the child frame's accessibility tree inlined under the node and labelled with the frame URL. This makes content rendered inside an iframe (SCORM / HTML5 courses, embedded players) visible to the structured snapshot instead of stopping at a bare `- iframe`. Cross-origin frames are annotated `- iframe (cross-origin, not captured)` so the omission is explicit rather than silent. Frames without a URL of their own (`srcdoc`, `about:blank`) count as same-origin. A same-origin frame that cannot be read within 5 seconds, such as an SVG document, is marked `- iframe "<url>" (could not be read, not captured)` and the rest of the tree is kept. Pass `--no-frames` for the legacy top-frame-only output.
 

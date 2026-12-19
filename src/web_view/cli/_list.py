@@ -50,6 +50,8 @@ EPILOG = """\
 Output columns: PID, PORT, USER_DATA_DIR, TABS (count + tree of URLs/titles).
 TABS shows `?` when the instance is up but the tabs can't be enumerated
 (e.g. CDP busy or auth-gated); the rest of the row still prints.
+PORT shows `0` when the port of the instance is not known. A command without
+`--port` does not count that instance and never uses it.
 """
 
 

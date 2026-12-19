@@ -37,7 +37,8 @@ Examples:
 Port selection (same rule as `web-view stop`):
   `--port` is optional when exactly one CDP Chrome is running. With none,
   the command prints how to start one. With two or more, it prints the
-  candidate ports. In both cases it exits with a non-zero status.
+  candidate ports. In both cases it exits with a non-zero status. An
+  instance that `web-view list` shows with port 0 does not count.
 
 Tab selection:
   (default)                  first tab
