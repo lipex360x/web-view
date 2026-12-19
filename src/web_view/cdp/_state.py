@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from typing import Any, cast
+from urllib.parse import urlsplit
 
 from ._shared import ensure_storage_kind
 
@@ -12,6 +13,16 @@ def get_cookies(context: Any, *, urls: list[str] | None = None) -> list[dict[str
     if urls:
         return list(context.cookies(urls))
     return list(context.cookies())
+
+
+def _url_scope(target_url: str) -> tuple[str, str, bool]:
+    """Return the host, the default path of RFC 6265 (section 5.1.4) and if it is https."""
+    parts = urlsplit(target_url)
+    host = parts.hostname
+    if parts.scheme not in ("http", "https") or not host:
+        raise ValueError("target_url must be an http or https URL with a host")
+    folder = parts.path.rpartition("/")[0]
+    return f"[{host}]" if ":" in host else host, folder or "/", parts.scheme == "https"
 
 
 def set_cookie(
@@ -27,20 +38,26 @@ def set_cookie(
     secure: bool = False,
     same_site: str | None = None,
 ) -> None:
-    """Add a single cookie, scoped by `target_url` alone or by `domain`.
+    """Add a single cookie, scoped by `target_url` or by `domain`.
 
-    With `target_url`, the cookie gets the domain and the path of that URL.
-    With `domain`, `path` is optional and defaults to `/`. Any other combination
-    raises `ValueError`.
+    With `target_url`, the cookie gets the host of that URL, its default path
+    (`/app` for `/app/page` and for `/app/`, `/` for no path), and `secure` when
+    the URL is https. A `domain` or a `path` that is also given wins. With
+    `domain` and no `target_url`, `path` defaults to `/`. A call with neither of
+    the two, or a `target_url` that is not http or https, raises `ValueError`.
     """
-    cookie: dict[str, Any] = {"name": name, "value": value}
-    if target_url is not None and domain is None and path is None:
-        cookie["url"] = target_url
-    elif domain is not None and target_url is None:
-        cookie["domain"] = domain
-        cookie["path"] = "/" if path is None else path
-    else:
-        raise ValueError("pass either target_url alone, or domain with an optional path")
+    default_domain, default_path = domain, "/"
+    if target_url is not None:
+        default_domain, default_path, is_https = _url_scope(target_url)
+        secure = secure or is_https
+    elif domain is None:
+        raise ValueError("pass target_url, or domain with an optional path")
+    cookie: dict[str, Any] = {
+        "name": name,
+        "value": value,
+        "domain": default_domain if domain is None else domain,
+        "path": default_path if path is None else path,
+    }
     if expires is not None:
         cookie["expires"] = expires
     if http_only:

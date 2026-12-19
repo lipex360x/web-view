@@ -9,6 +9,28 @@ All notable changes to this project will be documented in this file. The format 
 - Consolidate project instructions for coding agents in `AGENTS.md`.
 - Document the release policy and reconstruct historical release notes.
 
+## [0.25.0] - 2026-12-19
+
+### Changed
+
+- **Breaking:** the package declares `playwright>=1.62`. It declared
+  `playwright>=1.59`, but with 1.59 to 1.61 `web-view snap` left out the content
+  of a frameset document inside a frame and said nothing. An installer now
+  refuses these versions beside `web-view`.
+- `cdp.set_cookie` takes `target_url` together with `path`, `domain` or both, and
+  keeps them as given. It raised `ValueError`.
+- `cdp.set_cookie` with a `target_url` that is not an `http` or `https` URL with
+  a host raises `ValueError`. It raised an error of Playwright.
+
+### Fixed
+
+- `cdp.set_cookie` with `target_url` alone stores the same path with every
+  allowed Playwright: the default path of RFC 6265, section 5.1.4. For
+  `https://example.com/app/page` and `https://example.com/app/` it is `/app`.
+  With Playwright 1.65.3 and older it was `/app/`.
+- `cdp.set_cookie` with `secure=True` and an `http` `target_url` stores a secure
+  cookie. The option was lost.
+
 ## [0.24.7] - 2026-12-19
 
 ### Fixed

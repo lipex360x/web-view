@@ -63,7 +63,7 @@ Add to your `pyproject.toml`:
 ```toml
 dependencies = [
   "web-view @ git+https://github.com/lipex360x/web-view",
-  "playwright>=1.59",
+  "playwright>=1.62",
 ]
 ```
 
@@ -682,7 +682,9 @@ cookies and follows redirects. Both functions load the complete body into memory
 
 ```python
 cookies = cdp.get_cookies(context, urls=["https://example.com"])
-# scope a cookie by domain (path is optional, "/" by default) or by target_url alone
+# scope a cookie by domain (path is optional, "/" by default) or by target_url, which gives
+# the host, the folder of its path ("/app" for "/app/page") and secure for https;
+# a domain or a path that is also given wins
 cdp.set_cookie(context, name="session", value="abc", domain="example.com")
 cdp.set_cookie(context, name="session", value="abc", target_url="https://example.com")
 cdp.clear_cookies(context)
