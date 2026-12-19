@@ -320,7 +320,7 @@ def test_issue_check_help_says_the_form_rules_cover_optional_sections(capsys: An
 
 def test_readme_asks_for_a_playwright_with_the_page_snapshot() -> None:
     lines = [line.strip() for line in _readme().splitlines() if '"playwright>=' in line]
-    assert lines == ['"playwright>=1.59",']
+    assert lines == ['"playwright>=1.62",']
 
 
 def test_package_declares_the_playwright_that_the_readme_names() -> None:
