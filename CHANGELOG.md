@@ -9,6 +9,19 @@ All notable changes to this project will be documented in this file. The format 
 - Consolidate project instructions for coding agents in `AGENTS.md`.
 - Document the release policy and reconstruct historical release notes.
 
+## [0.23.3] - 2026-12-19
+
+### Fixed
+
+- A script of `web-view eval` that throws, does not parse, or returns a rejected
+  promise prints one line, `error: the script failed: <message>`, and no Python
+  traceback. The line holds the first line of the message, at most 300
+  characters. The exit status is still 1 and stdout is still empty. Other
+  failures of `eval` keep their messages.
+- With the usage log on, `error` holds that line instead of
+  `Traceback (most recent call last):`, up to the 200 characters of every
+  `error`. The message comes from the script, so it can quote the page.
+
 ## [0.23.2] - 2026-12-19
 
 ### Fixed

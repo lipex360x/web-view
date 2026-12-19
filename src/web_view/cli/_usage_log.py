@@ -1,8 +1,9 @@
 """The usage log: one JSON line for each run, in the file that the user names.
 
 The log is off while `WEB_VIEW_USAGE_LOG` is unset or empty. A line holds what
-was typed and how the run ended. It never holds the output of a command, the
-content of a page, or more than the first 80 characters of a script.
+was typed and how the run ended. It never holds the output of a command or more
+than the first 80 characters of a script. It holds content of a page only when a
+script of `eval` fails with that content in its message.
 """
 
 from __future__ import annotations
