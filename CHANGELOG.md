@@ -9,6 +9,15 @@ All notable changes to this project will be documented in this file. The format 
 - Consolidate project instructions for coding agents in `AGENTS.md`.
 - Document the release policy and reconstruct historical release notes.
 
+## [0.25.2] - 2026-12-19
+
+### Fixed
+
+- `start -h` and the README say which port `start` refuses: one where a Chrome
+  with CDP already listens. They said any port in use.
+- `web-view -h` and the README say that `issue check` prints the problems of a
+  body on stdout. They said that every failed run prints its error on stderr.
+
 ## [0.25.1] - 2026-12-19
 
 ### Fixed

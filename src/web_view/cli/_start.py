@@ -71,7 +71,8 @@ detached and keeps running after this command exits. Stop it with
 `web-view stop`. `--window-size` accepts `WxH` (default 1920x1080). Use
 `web-view resize` to change the window size of a running instance.
 
-A port in use is refused with exit status 1, and no Chrome is started:
+A port where a Chrome with CDP already listens is refused with exit status 1,
+and no Chrome is started:
   error: port 9222 already has a CDP-listening Chrome
 """
 
