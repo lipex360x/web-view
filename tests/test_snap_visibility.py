@@ -97,3 +97,10 @@ def test_snap_without_an_image_still_reads_the_whole_page(snap: Any) -> None:
     for name in ("Shown", "Clear", "Below"):
         assert f'- button "{name}"' in output
     assert "Hidden" not in output
+
+
+def test_the_tree_leaves_out_a_visible_element_of_a_hidden_parent(snap: Any) -> None:
+    exit_code, output, _ = snap("--stdout")
+    assert exit_code == 0
+    assert "Restored" not in output
+    assert snap("--image", "--selector", "#restored")[0] == 0

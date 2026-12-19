@@ -29,6 +29,9 @@ LEAVES = (
     "(() => { location.href = 'other.html';"
     " return new Promise(resolve => setTimeout(resolve, 5000)) })()"
 )
+REFUSED = "error: the browser refused the operation"
+BLOCKED = "http://127.0.0.1:9/"
+BLOCKED_MESSAGE = f"net::ERR_UNSAFE_PORT at {BLOCKED}\n"
 BUTTON = ("--role", "button", "--name", "Twice")
 AMBIGUOUS = {
     "click-selector": ("click", "--selector", "p"),
@@ -174,6 +177,76 @@ def test_a_refusal_of_the_browser_that_is_no_special_case(port: str, log: Path) 
     _assert_one_line(
         log, *command, line=line, logged="error: the browser refused the operation (Error)"
     )
+
+
+@pytest.mark.parametrize(
+    ("command", "words", "message"),
+    [
+        (
+            ("wait", "--selector", "((", "--timeout", "2"),
+            "unable to wait for condition",
+            'Unexpected token "(" while parsing css selector "((".',
+        ),
+        (("console", "--url", BLOCKED), "console capture failed", BLOCKED_MESSAGE),
+        (("perf", "--url", BLOCKED), "performance capture failed", BLOCKED_MESSAGE),
+    ],
+    ids=["wait", "console", "perf"],
+)
+def test_a_refusal_prints_one_line_with_the_words_of_the_command(
+    port: str, log: Path, command: tuple[str, ...], words: str, message: str
+) -> None:
+    result = run_cli(*command, "--port", port, log=log)
+    assert (result.returncode, result.stdout) == (1, "")
+    assert result.stderr.startswith(f"error: {words}: {message}")
+    assert result.stderr.count("\n") == 1
+    assert json.loads(log.read_text(encoding="utf-8"))["error"] == f"{REFUSED} (Error)"
+
+
+def test_a_wait_that_ends_by_its_time_limit_keeps_its_line(port: str, log: Path) -> None:
+    options = ("--selector", "text=One heading", "--state", "hidden", "--timeout", "1")
+    line = "timeout: condition was not satisfied within 1s"
+    _assert_one_line(log, "wait", *options, "--port", port, line=line)
+
+
+@pytest.mark.parametrize(
+    ("command", "words"),
+    [
+        (("wait", "--text", "Ready"), "unable to wait for condition"),
+        (("state",), "could not read page state"),
+        (("console", "--reload"), "console capture failed"),
+        (("perf", "--reload"), "performance capture failed"),
+    ],
+    ids=["wait", "state", "console", "perf"],
+)
+def test_a_command_with_its_own_words_cuts_the_message(
+    one_tab: dict[str, Any],
+    log: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: Any,
+    command: tuple[str, ...],
+    words: str,
+) -> None:
+    monkeypatch.setenv("WEB_VIEW_USAGE_LOG", str(log))
+    one_tab["connect_raises"] = Error(f"Page.evaluate: {'x' * 301}\nCall log:\n  - Invoice 4711")
+    assert main([*command]) == 1
+    assert capsys.readouterr() == ("", f"error: {words}: {'x' * 300}\n")
+    assert json.loads(log.read_text(encoding="utf-8"))["error"] == f"{REFUSED} (Error)"
+
+
+def test_perf_names_the_trace_file_that_it_cannot_write(port: str, log: Path) -> None:
+    trace = "/no/such/directory/trace.json"
+    line = f"error: performance capture failed: [Errno 2] No such file or directory: '{trace}'"
+    _assert_one_line(log, "perf", "--reload", "--trace", trace, "--port", port, line=line)
+
+
+@pytest.mark.parametrize("target", [("--selector", "input"), ("--role", "button", "--name", "Go")])
+@pytest.mark.parametrize("path", ["/no/such/file", ""])
+def test_upload_refuses_a_file_that_does_not_exist_before_it_connects(
+    one_tab: dict[str, Any], capsys: Any, target: tuple[str, ...], path: str
+) -> None:
+    one_tab["connect_raises"] = AssertionError("the command connected to an instance")
+    assert main(["do", "upload", *target, "--file", path]) == 1
+    assert capsys.readouterr() == ("", f"error: no such file: {path}\n")
 
 
 @pytest.mark.parametrize(

@@ -11,6 +11,7 @@ from typing import Any
 from playwright.sync_api import Error as PlaywrightError
 from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 
+from ._errors import print_browser_error
 from ._shared import connected_tab, positive_timeout
 
 _BINDING = "__webViewConsole"
@@ -140,7 +141,10 @@ def handle(arguments: argparse.Namespace) -> int:
     except PlaywrightTimeoutError:
         print(f"error: navigation timed out after {arguments.timeout:g} seconds", file=sys.stderr)
         return 1
-    except (PlaywrightError, OSError, RuntimeError) as error:
+    except PlaywrightError as error:
+        print_browser_error(error, arguments, words="console capture failed: ")
+        return 1
+    except (OSError, RuntimeError) as error:
         print(f"error: console capture failed: {error}", file=sys.stderr)
         return 1
     print(json.dumps(report, ensure_ascii=False))

@@ -265,15 +265,17 @@ def _stop_by_pids(target_pids: list[int]) -> int:
     return killed
 
 
-def find_port_problem(port: int) -> str | None:
-    """Say why `port` cannot name one instance, or return None for a real port.
+def find_port_problem(port: int, *, caller: str) -> str | None:
+    """Say why `caller` cannot use `port`, or return None for a real port.
 
     `list_cdp_instances` gives port 0 to every instance of unknown port, so 0
     would select all of them.
     """
     if 0 < port <= _LAST_PORT:
         return None
-    return f"port {port} means that the port of an instance is not known"
+    if port == 0:
+        return f"port 0 means that the port of an instance is not known; {caller} needs a real port"
+    return f"{port} is not a port; give a number from 1 to {_LAST_PORT}"
 
 
 def stop_chrome(
@@ -291,9 +293,9 @@ def stop_chrome(
     given = sum(value is not None for value in (port, pid, process))
     if given != 1:
         raise ValueError("pass exactly one of port=, pid=, process=")
-    problem = None if port is None else find_port_problem(port)
+    problem = None if port is None else find_port_problem(port, caller="stop_chrome")
     if problem is not None:
-        raise ValueError(f"{problem}; stop_chrome needs a real port")
+        raise ValueError(problem)
 
     if process is not None:
         return _stop_process_handle(process)

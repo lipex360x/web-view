@@ -4,11 +4,11 @@ from __future__ import annotations
 
 import argparse
 import json
-import sys
 
 from playwright.sync_api import Error as PlaywrightError
 
 from .. import cdp
+from ._errors import print_browser_error
 from ._shared import connected_tab
 from ._viewport import add_viewport_argument
 
@@ -38,7 +38,7 @@ def handle(arguments: argparse.Namespace) -> int:
                 return 1
             result = cdp.evaluate(page, _SCRIPT, arguments.text_limit)
     except PlaywrightError as error:
-        print(f"error: could not read page state: {error}", file=sys.stderr)
+        print_browser_error(error, arguments, words="could not read page state: ")
         return 1
     print(json.dumps(result, ensure_ascii=False))
     return 0

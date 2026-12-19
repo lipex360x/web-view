@@ -52,8 +52,9 @@ CONVENTIONS
 - URLs are passed as strings; predicates as callables `(url: str) -> bool`.
 - Timeouts are in seconds at this API boundary (Playwright uses ms internally;
   we convert).
-- All snapshot/screenshot functions take a `destination` path and return it
-  for chaining.
+- `screenshot` and `dump_network` return their `destination` for chaining.
+  `dual_snapshot` returns the paths of its two files. `aria_snapshot` returns
+  the text of the tree, also when it writes it to a `destination`.
 - Never trust `context.pages[0]` — Chrome via CDP exposes auxiliary targets
   (RotateCookies, service workers, devtools). Use `find_page(...)` with a
   `url_contains=` or `predicate=` to pick the right tab.

@@ -358,10 +358,42 @@ def test_documents_say_the_usage_log_holds_the_argument_of_eval(capsys: Any) -> 
         assert "the JSON of `eval --argument`" in " ".join(text.split())
 
 
-def test_documents_say_that_stop_refuses_port_zero(capsys: Any) -> None:
+def test_documents_say_that_a_number_that_is_not_a_port_is_refused(capsys: Any) -> None:
     assert "`--port 0` is refused" in _help(capsys, "stop")
-    assert "`web-view stop --port 0` is refused" in _readme()
-    assert "`stop --port 0` is refused" in _skill()
+    for text in (_help(capsys), _readme(), _skill()):
+        flat = " ".join(text.split())
+        assert "Every command that takes `--port` refuses 0" in flat
+        assert "any other number that is not from 1 to 65535" in flat
+
+
+def test_documents_say_which_visible_element_is_not_in_the_tree(capsys: Any) -> None:
+    for text in (_help(capsys, "snap"), _readme(), _skill()):
+        flat = " ".join(text.split())
+        assert (
+            "An element with `visibility: visible` inside a parent with `visibility: hidden` is "
+            "on the screen and not in the tree"
+        ) in flat
+        assert "`snap --image` shows it" in flat
+
+
+def test_documents_give_no_call_log_to_a_refusal_of_the_browser(capsys: Any) -> None:
+    for text in (_help(capsys), _readme(), _skill()):
+        flat = " ".join(text.split())
+        assert "can add" not in flat
+        assert (
+            "`wait`, `state`, `perf` and `console` put their own words before the message" in flat
+        )
+
+
+def test_upload_help_gives_the_line_of_a_missing_file(capsys: Any) -> None:
+    assert "error: no such file: ./report.pdf" in _help(capsys, "do", "upload")
+
+
+def test_cdp_docstring_says_what_the_snapshot_functions_return() -> None:
+    text = " ".join((cdp.__doc__ or "").split())
+    assert "All snapshot/screenshot functions" not in text
+    assert "`screenshot` and `dump_network` return their `destination`" in text
+    assert "`aria_snapshot` returns the text of the tree" in text
 
 
 def test_documents_say_that_an_error_of_the_browser_is_one_line(capsys: Any) -> None:

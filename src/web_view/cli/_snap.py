@@ -130,6 +130,11 @@ Examples:
   web-view snap row --image --selector '#panel' --region x=0,width=100%
   web-view snap phone --image --viewport 360x740  # page 360 pixels wide
 
+Limit of the tree:
+  An element with `visibility: visible` inside a parent with
+  `visibility: hidden` is on the screen and not in the tree;
+  `snap --image` shows it.
+
 Iframe recursion:
   By default the ARIA YAML inlines the tree of every same-origin child
   frame under its `- iframe` node, labelled with the frame URL. Cross-origin

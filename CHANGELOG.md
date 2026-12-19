@@ -9,6 +9,31 @@ All notable changes to this project will be documented in this file. The format 
 - Consolidate project instructions for coding agents in `AGENTS.md`.
 - Document the release policy and reconstruct historical release notes.
 
+## [0.25.1] - 2026-12-19
+
+### Fixed
+
+- Every command that takes `--port` refuses a number that is not from 1 to
+  65535, with one error line and exit status 1, before it looks for an instance.
+  - For 0: `error: port 0 means that the port of an instance is not known;
+    web-view snap needs a real port`, with the name of the command. A command
+    other than `stop` could print a traceback.
+  - For any other number: `error: 70000 is not a port; give a number from 1 to
+    65535`. `stop` said that the port of an instance is not known, which is true
+    only for 0.
+- `cdp.stop_chrome(port=...)` raises `ValueError` with the same two reasons.
+- `wait`, `state`, `perf` and `console` print one line for a refusal of the
+  browser: their own words and the first line of the message, at most 300
+  characters. They printed the call log of Playwright below it. The usage log
+  keeps the class of the error only, as it does for the other commands.
+- `do upload --file` with a file that does not exist prints `error: no such file:
+  <path>`, before it connects to the browser. It printed a traceback.
+- `snap -h`, the README and the bundled skill say that an element with
+  `visibility: visible` inside a parent with `visibility: hidden` is on the
+  screen and not in the tree.
+- The docstring of `web_view.cdp` says which functions return their
+  `destination`. `aria_snapshot` returns the text of the tree.
+
 ## [0.25.0] - 2026-12-19
 
 ### Changed

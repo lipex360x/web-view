@@ -13,6 +13,7 @@ import sys
 
 from playwright.sync_api import Error as PlaywrightError
 
+from ..cdp._lifecycle import find_port_problem
 from . import (
     _console,
     _do,
@@ -44,7 +45,9 @@ EPILOG = """\
 Errors:
   A run that fails prints its error on stderr and exits with a status that is
   not 0. A refusal of the browser is one line: `error: ` and its message.
-  `wait`, `state`, `perf` and `console` can add the call log below that line.
+  `wait`, `state`, `perf` and `console` put their own words before the message.
+  Every command that takes `--port` refuses 0, the port of an instance whose
+  port is not known, and any other number that is not from 1 to 65535.
   A traceback is a defect of web-view: `web-view issue guide` says how to report
   it. Only `web-view do --debug` prints one on purpose.
 
@@ -97,8 +100,23 @@ def _build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _refuses_port(arguments: argparse.Namespace) -> bool:
+    """Print why the command cannot use its `--port`, when the number is not a port."""
+    port = getattr(arguments, "port", None)
+    if port is None:
+        return False
+    names = ["web-view", arguments.command, getattr(arguments, "verb", "")]
+    problem = find_port_problem(port, caller=" ".join(filter(None, names)))
+    if problem is None:
+        return False
+    print(f"error: {problem}", file=sys.stderr)
+    return True
+
+
 def _handle(arguments: argparse.Namespace) -> int:
     """Run the command. An error of the browser library becomes one line on stderr."""
+    if _refuses_port(arguments):
+        return 1
     try:
         if arguments.command == "do":
             return _do.run(arguments)

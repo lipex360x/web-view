@@ -133,7 +133,7 @@ Each running instance is queried over CDP for its open tabs. If the instance ref
 web-view snap homepage --url-contains example.com --destination-dir ./captures
 ```
 
-By default this writes only `captures/01-homepage.aria.yaml` and prints its absolute path. The YAML exposes the accessibility tree for finding elements by `role` and accessible `name`. Use it first for navigation and forms without image analysis.
+By default this writes only `captures/01-homepage.aria.yaml` and prints its absolute path. The YAML exposes the accessibility tree for finding elements by `role` and accessible `name`. Use it first for navigation and forms without image analysis. An element with `visibility: visible` inside a parent with `visibility: hidden` is on the screen and not in the tree; `snap --image` shows it.
 
 Add `--image` for layout checks, visual content, or a screenshot requested by the user. This writes PNG and YAML with the same numeric prefix and prints PNG first, YAML second:
 
@@ -354,8 +354,9 @@ created when missing:
   `ReferenceError`, `SyntaxError`, `TypeError`, `URIError`, `AggregateError` or
   `DOMException`. For anything else it is `error: the script failed`.
   For a refusal of the browser that has no line of its own, it is
-  `error: the browser refused the operation (<class>)`, without the message. For
-  a traceback it is `Traceback (most recent call last):`.
+  `error: the browser refused the operation (<class>)`, without the message. It
+  is the same when the command puts its own words before the message. For a
+  traceback it is `Traceback (most recent call last):`.
 - The last three fields are only on the lines of `eval`, when the text of the
   script is known: a digest, the length, and the first 80 characters. Two scripts
   have the same digest only when their whole text is the same, so a line break at
@@ -525,7 +526,7 @@ web-view usage    [--since YYYY-MM-DD] [--json]    # sum the usage log (off by d
 web-view usage    --clear [--before YYYY-MM-DD]    # remove runs from the usage log
 ```
 
-A run that fails prints its error on stderr and exits with a status that is not 0. A refusal of the browser is one line, `error: ` and the first line of its message (at most 300 characters), such as `error: net::ERR_NAME_NOT_RESOLVED at https://example.invalid/`. `wait`, `state`, `perf` and `console` can add the call log of Playwright below that line. `start` on a port in use prints `error: port 9222 already has a CDP-listening Chrome`. A traceback is a defect of web-view: `web-view issue guide` says how to report it. Only `web-view do --debug` prints one on purpose.
+A run that fails prints its error on stderr and exits with a status that is not 0. A refusal of the browser is one line, `error: ` and the first line of its message (at most 300 characters), such as `error: net::ERR_NAME_NOT_RESOLVED at https://example.invalid/`. `wait`, `state`, `perf` and `console` put their own words before the message, such as `error: console capture failed: `. `do upload` with a file that does not exist prints `error: no such file: <path>`. `start` on a port in use prints `error: port 9222 already has a CDP-listening Chrome`. A traceback is a defect of web-view: `web-view issue guide` says how to report it. Only `web-view do --debug` prints one on purpose.
 
 `web-view navigate` reuses an existing CDP Chrome. Without `--tab` / `--new-tab` it targets the first tab (the same tab `start --url` would touch). `--tab` accepts a 0-based index (negatives count from the end), a URL substring (first match wins), or `unique:<substring>`, which requires exactly one URL match; `--new-tab` opens a fresh tab instead. The two flags are mutually exclusive.
 
@@ -539,7 +540,7 @@ error: 2 CDP Chrome instances are running; add --port <port>:
 web-view list shows what each one has open.
 ```
 
-An instance that `web-view list` shows with port `0` has an unknown port. A command without `--port` does not count it and never uses it. `web-view stop --port 0` is refused with exit status 1 and stops nothing, because 0 would name every such instance at once. A negative port, or one above 65535, is refused in the same way.
+An instance that `web-view list` shows with port `0` has an unknown port. A command without `--port` does not count it and never uses it. Every command that takes `--port` refuses 0, with `error: port 0 means that the port of an instance is not known; web-view <command> needs a real port`, and any other number that is not from 1 to 65535, with `error: 70000 is not a port; give a number from 1 to 65535`. The exit status is 1, and the command does not look for an instance: 0 would name every instance of unknown port at once.
 
 By default the ARIA YAML recurses into same-origin iframes: each `- iframe` leaf is expanded in place, with the child frame's accessibility tree inlined under the node and labelled with the frame URL. This makes content rendered inside an iframe (SCORM / HTML5 courses, embedded players) visible to the structured snapshot instead of stopping at a bare `- iframe`. Cross-origin frames are annotated `- iframe (cross-origin, not captured)` so the omission is explicit rather than silent. Frames without a URL of their own (`srcdoc`, `about:blank`) count as same-origin. A same-origin frame that cannot be read within 5 seconds, such as an SVG document, is marked `- iframe "<url>" (could not be read, not captured)` and the rest of the tree is kept. Pass `--no-frames` for the legacy top-frame-only output.
 
