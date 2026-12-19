@@ -1,20 +1,27 @@
-"""`web-view usage`: sum the runs of the usage log."""
+"""`web-view usage`: sum the runs of the usage log, or clear it."""
 
 from __future__ import annotations
 
 import argparse
 import json
+import os
+import shutil
 import sys
+from collections.abc import Iterable
 from dataclasses import dataclass, field
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
+from functools import partial
 from math import isfinite
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 from typing import Any
 
 from ._usage_log import VARIABLE, log_path
 
 _MAX_SCRIPTS = 20
 _MINUTE = 60
+_SIZE_STEP = 1000
+_MAX_BYTES = 5_000_000
 _RUN_FIELDS: dict[str, tuple[type, ...]] = {
     "started": (str,),
     "seconds": (int, float),
@@ -114,6 +121,44 @@ def _duration(seconds: float) -> str:
     return f"{minutes} min {rest:02d} s"
 
 
+def _size(source: Path) -> int:
+    try:
+        return source.stat().st_size
+    except (FileNotFoundError, NotADirectoryError):
+        return 0
+
+
+def _size_text(size: int) -> str:
+    if size < _SIZE_STEP:
+        return f"{size} B"
+    kilobytes = round(size / _SIZE_STEP, 1)
+    if kilobytes < _SIZE_STEP:
+        return f"{kilobytes:.1f} kB"
+    return f"{size / _SIZE_STEP**2:.1f} MB"
+
+
+def _log_line(source: Path, size: int) -> str:
+    return f"log: {source.absolute()}, {_size_text(size)}"
+
+
+def _log_state() -> str:
+    source = log_path()
+    if source is None:
+        return f"log: off ({VARIABLE} is not set)"
+    try:
+        return _log_line(source, _size(source))
+    except OSError as error:
+        return f"log: cannot read the usage log: {error}"
+
+
+def _today() -> date:
+    return datetime.now(UTC).date()
+
+
+def _first_day_of_last_month() -> date:
+    return (_today().replace(day=1) - timedelta(days=1)).replace(day=1)
+
+
 def _print_report(log: _Log, since: date | None) -> None:
     if not log.runs:
         print("no run in the usage log" + (f" since {since}" if since else ""))
@@ -134,25 +179,103 @@ def _print_report(log: _Log, since: date | None) -> None:
     print(f"{_count(len(log.runs))} since {log.first_day}")
 
 
-def handle(arguments: argparse.Namespace) -> int:
+def _replace_log(source: Path, lines: Iterable[bytes]) -> None:
+    """Put a new file in the place of the log, which stays as it was on a failure."""
+    with NamedTemporaryFile(dir=source.parent, prefix=f"{source.name}.", delete=False) as file:
+        temporary = Path(file.name)
+        try:
+            file.writelines(lines)
+            file.flush()
+            os.fsync(file.fileno())
+            shutil.copymode(source, temporary)
+            os.replace(temporary, source)
+        finally:
+            temporary.unlink(missing_ok=True)
+
+
+def _clear(source: Path, before: date | None) -> tuple[int, int]:
+    """Remove the runs that started before the day, or all. Return the removed and the kept."""
+    if _size(source) == 0:
+        return 0, 0
+    removed = 0
+    kept: list[bytes] = []
+    with source.open("rb") as lines:
+        for line in lines:
+            parsed = _parse_run(line)
+            if parsed is not None and (before is None or parsed[0] < before):
+                removed += 1
+            else:
+                kept.append(line)
+    if removed == 0:
+        return 0, len(kept)
+    if before is None or not kept:
+        source.unlink()
+        return removed, 0
+    _replace_log(source, kept)
+    return removed, len(kept)
+
+
+def _handle_clear(source: Path, before: date | None) -> int:
+    try:
+        removed, kept = _clear(source.resolve(), before)
+    except OSError as error:
+        print(f"error: cannot clear the usage log: {error}", file=sys.stderr)
+        return 1
+    if removed:
+        print(f"removed {removed} runs, kept {kept}: {source.absolute()}")
+    else:
+        print("no run " + (f"before {before} " if before else "") + "in the usage log")
+    return 0
+
+
+def _check_options(parser: argparse.ArgumentParser, arguments: argparse.Namespace) -> None:
+    if arguments.before is not None and not arguments.clear:
+        parser.error("--before needs --clear")
+    if arguments.clear and (arguments.json or arguments.since is not None):
+        parser.error("--clear does not go with --since or --json")
+
+
+def handle(parser: argparse.ArgumentParser, arguments: argparse.Namespace) -> int:
+    _check_options(parser, arguments)
     source = log_path()
     if source is None:
         print(f"error: {VARIABLE} is not set", file=sys.stderr)
         return 1
+    if arguments.clear:
+        return _handle_clear(source, arguments.before)
     try:
         log = _read_log(source, arguments.since)
+        size = _size(source)
     except OSError as error:
         print(f"error: cannot read the usage log: {error}", file=sys.stderr)
         return 1
     if arguments.json:
-        rows = {"commands": _command_rows(log.runs), "scripts": _script_rows(log.runs)}
-        print(json.dumps(rows))
+        report = {
+            "commands": _command_rows(log.runs),
+            "scripts": _script_rows(log.runs),
+            "log": {"path": str(source.absolute()), "bytes": size},
+        }
+        print(json.dumps(report))
     else:
         _print_report(log, arguments.since)
     if log.unread:
         stream = sys.stderr if arguments.json else sys.stdout
         print(f"{log.unread} lines of the log were not read", file=stream)
+    if not arguments.json:
+        print(_log_line(source, size))
+        if size > _MAX_BYTES:
+            command = f"web-view usage --clear --before {_first_day_of_last_month()}"
+            print(f"the log is over 5 MB: {command}")
     return 0
+
+
+class _Help(argparse.Action):
+    """Prints the help, then the state of the log at that moment."""
+
+    def __call__(self, parser: argparse.ArgumentParser, *_: object) -> None:
+        parser.print_help()
+        print(f"\n{_log_state()}")
+        parser.exit()
 
 
 def _day(value: str) -> date:
@@ -168,6 +291,8 @@ Examples:
   web-view usage
   web-view usage --since 2026-12-01
   web-view usage --json
+  web-view usage --clear                        # remove every run
+  web-view usage --clear --before 2026-12-01    # keep the runs from that day on
 
 The log is off by default. While WEB_VIEW_USAGE_LOG holds a file path, each run
 of web-view adds one JSON line to that file: the start, the duration, the
@@ -179,19 +304,31 @@ with the line break at its end. Help, --version and `web-view usage` add no line
 The file holds what was typed: addresses, selectors, the text of `do fill
 --value` and the start of scripts. It also holds the message of a script that
 failed, which can quote the page. Keep it out of a repository. web-view never
-sends it anywhere and never empties it: delete or move the file to start again.
+sends it anywhere.
 
 The report has one line for each command, then the 20 most used scripts of
 `eval`. A script that comes back many times can be a command that web-view lacks.
+The last line has the path of the file and its size. Over 5 MB, one more line
+has the command that removes the runs from before last month.
+
+Only --clear removes runs. Alone, it removes all of them and deletes the file,
+with the lines that cannot be read. With --before, it keeps the runs from that
+day on, in UTC, and the lines that cannot be read, and deletes the file when
+nothing is left. A failure leaves the log as it was. Another command that ends
+at the same moment as --clear can lose its line.
 """
 
 
 def register(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     parser = subparsers.add_parser(
         "usage",
-        help="sum the runs of the usage log (off until WEB_VIEW_USAGE_LOG is set)",
+        help="sum or clear the usage log (off until WEB_VIEW_USAGE_LOG is set)",
         epilog=EPILOG,
         formatter_class=argparse.RawDescriptionHelpFormatter,
+        add_help=False,
+    )
+    parser.add_argument(
+        "-h", "--help", action=_Help, nargs=0, help="show this help message and exit"
     )
     parser.add_argument(
         "--since",
@@ -201,6 +338,20 @@ def register(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) ->
         help="read only the runs that started on this day or later, in UTC",
     )
     parser.add_argument(
-        "--json", action="store_true", help="print one object with `commands` and `scripts`"
+        "--json",
+        action="store_true",
+        help="print one object with `commands`, `scripts` and `log`",
     )
-    parser.set_defaults(func=handle)
+    parser.add_argument(
+        "--clear",
+        action="store_true",
+        help="remove the runs from the log instead of summing them",
+    )
+    parser.add_argument(
+        "--before",
+        type=_day,
+        default=None,
+        metavar="YYYY-MM-DD",
+        help="with --clear, remove only the runs that started before this day, in UTC",
+    )
+    parser.set_defaults(func=partial(handle, parser))

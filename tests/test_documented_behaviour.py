@@ -147,6 +147,15 @@ def test_documents_say_how_to_turn_on_the_usage_log_and_what_it_holds(capsys: An
     assert "WEB_VIEW_USAGE_LOG" in _help(capsys)
 
 
+def test_documents_say_how_to_clear_the_usage_log(capsys: Any) -> None:
+    section = _readme().split("### Usage log")[1].split("\n### ")[0]
+    for text in (section, _help(capsys, "usage"), _skill()):
+        assert "web-view usage --clear" in text
+        assert "--before" in text
+        assert "5 MB" in text
+        assert "never empties" not in text
+
+
 def test_readme_usage_log_example_has_the_fields_of_a_line() -> None:
     section = _readme().split("### Usage log")[1].split("\n### ")[0]
     line = json.loads(section.split("```json\n")[1].split("```")[0])
