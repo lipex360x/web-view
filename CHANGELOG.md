@@ -9,6 +9,13 @@ All notable changes to this project will be documented in this file. The format 
 - Consolidate project instructions for coding agents in `AGENTS.md`.
 - Document the release policy and reconstruct historical release notes.
 
+## [0.24.3] - 2026-12-19
+
+### Fixed
+
+- The docstring of `web_view.cdp` lists every module of the package under
+  `PACKAGE LAYOUT`. The lines of `_evaluate` and `_window` were missing.
+
 ## [0.24.2] - 2026-12-19
 
 ### Fixed
