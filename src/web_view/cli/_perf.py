@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import time
 from contextlib import suppress
@@ -13,7 +14,9 @@ from typing import Any, cast
 from playwright.sync_api import Error as PlaywrightError
 from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 
+from ..cdp._shared import write_whole
 from ._errors import print_browser_error
+from ._paths import using_path
 from ._shared import connected_tab, positive_timeout
 
 _OBSERVER = """(() => {
@@ -93,7 +96,9 @@ def _finish_trace(session: Any, page: Any, destination: str) -> None:
         session.send("Runtime.evaluate", {"expression": "0"})
     if not complete["done"]:
         raise RuntimeError("timed out while collecting the trace")
-    Path(destination).write_text(json.dumps({"traceEvents": events}), encoding="utf-8")
+    path = Path(os.path.realpath(destination))
+    with using_path("cannot write --trace", path):
+        write_whole(path, json.dumps({"traceEvents": events}))
 
 
 def _capture(page: Any, arguments: argparse.Namespace) -> dict[str, Any]:
@@ -182,7 +187,8 @@ def register(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) ->
         help="capture a page navigation performance report as JSON",
         description=(
             "Capture until the load event. Metrics describe this single local run "
-            "and its observed window."
+            "and its observed window. A trace file that cannot be written prints "
+            "`error: cannot write --trace '<path>': <reason>` and exits 1."
         ),
     )
     navigation = parser.add_mutually_exclusive_group(required=True)

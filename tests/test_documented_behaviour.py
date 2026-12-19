@@ -385,8 +385,19 @@ def test_documents_give_no_call_log_to_a_refusal_of_the_browser(capsys: Any) -> 
         )
 
 
-def test_upload_help_gives_the_line_of_a_missing_file(capsys: Any) -> None:
-    assert "error: no such file: ./report.pdf" in _help(capsys, "do", "upload")
+def test_documents_say_what_a_path_that_cannot_be_used_prints(capsys: Any) -> None:
+    upload = " ".join(_help(capsys, "do", "upload").split())
+    assert "error: cannot read --file '<path>': [Errno 2] No such file or directory" in upload
+    for text in (_help(capsys), _readme(), _skill()):
+        flat = " ".join(text.split())
+        assert "no such file:" not in flat
+        assert "error: cannot write --out '<path>': <reason>" in flat
+    for text in (_help(capsys, "start"), _readme(), _skill()):
+        assert "another Chrome may use the profile directory" in " ".join(text.split())
+    options = {"snap": "--destination-dir", "eval": "--js-file", "download": "--out"}
+    for command, option in {**options, "perf": "--trace"}.items():
+        assert f"{option} '<path>': " in " ".join(_help(capsys, command).split())
+    assert "--target '<path>': " in " ".join(_help(capsys, "install", "skill").split())
 
 
 def test_cdp_docstring_says_what_the_snapshot_functions_return() -> None:

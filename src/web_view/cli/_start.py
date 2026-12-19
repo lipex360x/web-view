@@ -3,13 +3,17 @@
 from __future__ import annotations
 
 import argparse
+import errno
+import os
 import sys
 from pathlib import Path
 
 from .. import cdp
-from ..cdp._lifecycle import PortInUseError
+from ..cdp._lifecycle import ChromeNotReadyError, PortInUseError
+from ._paths import resolve_path, using_path
 
 _WINDOW_DIMENSIONS = 2
+_UNUSABLE = "cannot write to --user-data-dir"
 
 
 def _parse_window_size(raw: str) -> tuple[int, int]:
@@ -37,9 +41,18 @@ def _navigate_first_tab(port: int, target_url: str) -> None:
         cdp.goto(page, target_url)
 
 
+def _prepare_profile(typed: str) -> Path:
+    """Make the profile directory, and check that Chrome can write in it."""
+    directory = resolve_path(_UNUSABLE, typed)
+    with using_path(_UNUSABLE, directory):
+        directory.mkdir(parents=True, exist_ok=True)
+        if not os.access(directory, os.W_OK | os.X_OK):
+            raise PermissionError(errno.EACCES, os.strerror(errno.EACCES), str(directory))
+    return directory
+
+
 def handle(arguments: argparse.Namespace) -> int:
-    user_data_dir = Path(arguments.user_data_dir).expanduser().resolve()
-    user_data_dir.mkdir(parents=True, exist_ok=True)
+    user_data_dir = _prepare_profile(arguments.user_data_dir)
     try:
         process = cdp.start_chrome(
             port=arguments.port,
@@ -47,7 +60,7 @@ def handle(arguments: argparse.Namespace) -> int:
             headless=arguments.headless,
             window_size=arguments.window_size,
         )
-    except PortInUseError as error:
+    except (PortInUseError, ChromeNotReadyError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 1
     print(f"Chrome started: pid={process.pid} port={arguments.port}")
@@ -74,6 +87,14 @@ detached and keeps running after this command exits. Stop it with
 A port where a Chrome with CDP already listens is refused with exit status 1,
 and no Chrome is started:
   error: port 9222 already has a CDP-listening Chrome
+
+Two Chromes cannot use one profile directory at the same time. A Chrome that
+does not answer in 15 seconds is ended, with one line and exit status 1:
+  error: Chrome on port 9333 did not answer in 15 seconds;
+  another Chrome may use the profile directory '<path>'
+
+A profile directory that cannot be made or written is refused in the same way:
+  error: cannot write to --user-data-dir '<path>': <reason>
 """
 
 

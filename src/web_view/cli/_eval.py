@@ -12,6 +12,7 @@ from playwright.sync_api import Error as PlaywrightError
 
 from ..cdp._evaluate import ScriptError, evaluate_data
 from ._errors import first_line, page_went_away
+from ._paths import PathError
 from ._shared import (
     connected_tab,
     print_no_frame_found,
@@ -20,19 +21,22 @@ from ._shared import (
 from ._viewport import add_viewport_argument
 
 _SCRIPT_FAILED = "error: the script failed"
+_UNUSABLE = "cannot read --js-file"
 
 
-def _resolve_expression(arguments: argparse.Namespace) -> str | None:
+def _read_script(typed: str) -> str:
+    try:
+        return Path(typed).expanduser().read_text(encoding="utf-8")
+    except UnicodeDecodeError as error:
+        path = Path(typed).expanduser().resolve()
+        raise PathError(_UNUSABLE, path, "the file is not UTF-8 text") from error
+    except (OSError, RuntimeError) as error:
+        raise PathError(_UNUSABLE, typed, error) from error
+
+
+def _resolve_expression(arguments: argparse.Namespace) -> str:
     if arguments.javascript_file is not None:
-        path = Path(arguments.javascript_file).expanduser()
-        try:
-            return path.read_text(encoding="utf-8")
-        except OSError as error:
-            print(
-                f"error: cannot read --js-file {arguments.javascript_file!r}: {error}",
-                file=sys.stderr,
-            )
-            return None
+        return _read_script(arguments.javascript_file)
     if arguments.javascript_expression == "-":
         return sys.stdin.read()
     return cast(str, arguments.javascript_expression)
@@ -48,8 +52,6 @@ def _failure_without_message(error: ScriptError) -> str:
 
 def handle(arguments: argparse.Namespace) -> int:
     expression = _resolve_expression(arguments)
-    if expression is None:
-        return 1
     arguments.script = expression
     try:
         argument = json.loads(arguments.argument) if arguments.argument is not None else None
@@ -96,7 +98,9 @@ Examples:
 The expression comes from exactly one source: `--js "<expr>"` inline,
 `--js -` to read it from stdin, or `--js-file <path>` to read it from a
 file (`--js` and `--js-file` are mutually exclusive). Multi-line scripts
-are easier to keep in a file or pipe in than to quote inline.
+are easier to keep in a file or pipe in than to quote inline. A file that
+cannot be read, or that is not UTF-8 text, prints one line and exits 1:
+  error: cannot read --js-file '<path>': <reason>
 Use `--argument` to pass a JSON value to a function expression. A tab selector
 of `unique:<substring>` requires exactly one URL match.
 

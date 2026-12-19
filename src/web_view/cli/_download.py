@@ -5,10 +5,12 @@ from __future__ import annotations
 import argparse
 import sys
 from http import HTTPStatus
-from pathlib import Path
 
 from .. import cdp
+from ._paths import resolve_path, using_path
 from ._shared import resolve_single_port
+
+_UNUSABLE = "cannot write --out"
 
 
 def _is_success(status: int) -> bool:
@@ -19,8 +21,8 @@ def handle(arguments: argparse.Namespace) -> int:
     target_port = resolve_single_port(arguments.port)
     if target_port is None:
         return 1
-    destination = Path(arguments.output_path).expanduser().resolve()
-    with cdp.connect(port=target_port) as (_, context):
+    destination = resolve_path(_UNUSABLE, arguments.output_path)
+    with cdp.connect(port=target_port) as (_, context), using_path(_UNUSABLE, destination):
         result = cdp.download_resource(context, arguments.source_url, destination)
     print(f"status: {result['status']}")
     print(f"bytes: {result['bytes']}")
@@ -38,7 +40,9 @@ Examples:
 The request goes through the browser context, so the logged-in session's
 cookies are reused and a resource behind a login is reachable. The HTTP
 status and saved byte count are printed to stdout; a non-2xx status prints
-an error to stderr and exits 1.
+an error to stderr and exits 1. A file that cannot be written prints one line,
+leaves no part of the file, and exits 1:
+  error: cannot write --out '<path>': <reason>
 """
 
 

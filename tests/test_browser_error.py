@@ -96,10 +96,10 @@ def test_another_failure_of_start_keeps_its_traceback(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     def fail(**_: Any) -> None:
-        raise RuntimeError("Chrome on port 9500 did not become CDP-ready in 15s")
+        raise RuntimeError("Chrome not found")
 
     monkeypatch.setattr(cdp, "start_chrome", fail)
-    with pytest.raises(RuntimeError, match="did not become CDP-ready"):
+    with pytest.raises(RuntimeError, match="Chrome not found"):
         main(["start", "--port", "9500", "--user-data-dir", str(tmp_path)])
 
 
@@ -235,7 +235,7 @@ def test_a_command_with_its_own_words_cuts_the_message(
 
 def test_perf_names_the_trace_file_that_it_cannot_write(port: str, log: Path) -> None:
     trace = "/no/such/directory/trace.json"
-    line = f"error: performance capture failed: [Errno 2] No such file or directory: '{trace}'"
+    line = f"error: cannot write --trace '{trace}': [Errno 2] No such file or directory: '{trace}'"
     _assert_one_line(log, "perf", "--reload", "--trace", trace, "--port", port, line=line)
 
 
@@ -246,7 +246,8 @@ def test_upload_refuses_a_file_that_does_not_exist_before_it_connects(
 ) -> None:
     one_tab["connect_raises"] = AssertionError("the command connected to an instance")
     assert main(["do", "upload", *target, "--file", path]) == 1
-    assert capsys.readouterr() == ("", f"error: no such file: {path}\n")
+    line = f"error: cannot read --file '{path}': [Errno 2] No such file or directory: '{path}'\n"
+    assert capsys.readouterr() == ("", line)
 
 
 @pytest.mark.parametrize(
@@ -255,6 +256,16 @@ def test_upload_refuses_a_file_that_does_not_exist_before_it_connects(
         ("Locator.evaluate_all: first\nsecond", "first"),
         ("Invoice 4711: no method", "Invoice 4711: no method"),
         ("example.com: no method", "example.com: no method"),
+        ("Page.evaluate: boom", "boom"),
+        (
+            "net::ERR_FAILED while Page.goto: was running",
+            "net::ERR_FAILED while Page.goto: was running",
+        ),
+        (
+            "the server said Retry.later: in 5 minutes",
+            "the server said Retry.later: in 5 minutes",
+        ),
+        ("first\nPage.goto: second", "first"),
         ("APIRequestContext.get: " + "x" * 301, "x" * 300),
         ("", ""),
     ],
