@@ -11,6 +11,8 @@ from __future__ import annotations
 import argparse
 import sys
 
+from playwright.sync_api import Error as PlaywrightError
+
 from . import (
     _console,
     _do,
@@ -31,6 +33,7 @@ from . import (
     _usage,
     _wait,
 )
+from ._errors import print_browser_error
 from ._usage_log import CommandParser, log_path, run_logged
 from ._version import resolve_version
 
@@ -38,6 +41,13 @@ DESCRIPTION = "Drive Chrome over CDP. Run 'web-view <command> -h' for details."
 
 
 EPILOG = """\
+Errors:
+  A run that fails prints its error on stderr and exits with a status that is
+  not 0. A refusal of the browser is one line: `error: ` and its message.
+  `wait`, `state`, `perf` and `console` can add the call log below that line.
+  A traceback is a defect of web-view: `web-view issue guide` says how to report
+  it. Only `web-view do --debug` prints one on purpose.
+
 Usage log (off by default):
   Set WEB_VIEW_USAGE_LOG to a file path to add one line to it for each run.
   `web-view usage` sums the runs and `web-view usage --clear` removes them;
@@ -88,9 +98,16 @@ def _build_parser() -> argparse.ArgumentParser:
 
 
 def _handle(arguments: argparse.Namespace) -> int:
-    if arguments.command == "do":
-        return _do.run(arguments)
-    return int(arguments.func(arguments))
+    """Run the command. An error of the browser library becomes one line on stderr."""
+    try:
+        if arguments.command == "do":
+            return _do.run(arguments)
+        return int(arguments.func(arguments))
+    except PlaywrightError as error:
+        if getattr(arguments, "debug", False):
+            raise
+        print_browser_error(error, arguments)
+        return 1
 
 
 def main(argv: list[str] | None = None) -> int:

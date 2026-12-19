@@ -304,8 +304,9 @@ with the line break at its end. Help, --version and `web-view usage` add no line
 The file holds what was typed: addresses, selectors, the text of `do fill
 --value`, the JSON of `eval --argument` and the start of scripts. A line holds no
 content of a page: of the error of a script, it keeps the type only, as in
-`error: the script failed (TypeError)`. Keep the file out of a repository.
-web-view never sends it anywhere.
+`error: the script failed (TypeError)`, and of a refusal of the browser, the
+class only, as in `error: the browser refused the operation (TimeoutError)`.
+Keep the file out of a repository. web-view never sends it anywhere.
 
 The report has one line for each command, then the 20 most used scripts of
 `eval`. A script that comes back many times can be a command that web-view lacks.

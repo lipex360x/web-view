@@ -146,7 +146,8 @@ Element and region capture (needs --image):
   outside the viewport are captured without scrolling. A match counts as
   visible when its width and height are above 0 and its computed
   `visibility` is `visible`; `opacity: 0` still counts. A target with no
-  visible match exits 1 without writing files.
+  visible match exits 1 without writing files. So does a selector that is not
+  valid CSS, with the same error line as `web-view inspect`.
   --region x=..,y=..,width=..,height=.. reads the viewport (window) size:
   values are CSS pixels or a percentage of the viewport width (x, width) or
   height (y, height), measured from the visible top-left corner. Omitted

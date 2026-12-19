@@ -362,3 +362,18 @@ def test_documents_say_that_stop_refuses_port_zero(capsys: Any) -> None:
     assert "`--port 0` is refused" in _help(capsys, "stop")
     assert "`web-view stop --port 0` is refused" in _readme()
     assert "`stop --port 0` is refused" in _skill()
+
+
+def test_documents_say_that_an_error_of_the_browser_is_one_line(capsys: Any) -> None:
+    refused = "error: the target matches 2 elements; give a target that matches 1"
+    for text in (_help(capsys), _readme(), _skill()):
+        assert "A traceback is a defect of web-view" in " ".join(text.split())
+    for text in (_help(capsys, "do"), _readme(), _skill()):
+        assert refused in " ".join(text.split())
+    for text in (_help(capsys, "eval"), _readme(), _skill()):
+        line = "error: the page went to another address before the script ended"
+        assert line in " ".join(text.split())
+    for text in (_help(capsys, "usage"), _readme()):
+        assert "error: the browser refused the operation (" in " ".join(text.split())
+    assert "port 9222 already has a CDP-listening Chrome" in _help(capsys, "start")
+    assert "is not valid CSS" in _help(capsys, "snap")

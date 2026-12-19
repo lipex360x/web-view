@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import argparse
+import sys
 from pathlib import Path
 
 from .. import cdp
+from ..cdp._lifecycle import PortInUseError
 
 _WINDOW_DIMENSIONS = 2
 
@@ -38,12 +40,16 @@ def _navigate_first_tab(port: int, target_url: str) -> None:
 def handle(arguments: argparse.Namespace) -> int:
     user_data_dir = Path(arguments.user_data_dir).expanduser().resolve()
     user_data_dir.mkdir(parents=True, exist_ok=True)
-    process = cdp.start_chrome(
-        port=arguments.port,
-        user_data_dir=str(user_data_dir),
-        headless=arguments.headless,
-        window_size=arguments.window_size,
-    )
+    try:
+        process = cdp.start_chrome(
+            port=arguments.port,
+            user_data_dir=str(user_data_dir),
+            headless=arguments.headless,
+            window_size=arguments.window_size,
+        )
+    except PortInUseError as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 1
     print(f"Chrome started: pid={process.pid} port={arguments.port}")
     print(f"CDP URL: http://localhost:{arguments.port}")
     print(f"Profile: {user_data_dir}")
@@ -64,6 +70,9 @@ The first tab shows the New Tab page unless `--url` is given. Chrome runs
 detached and keeps running after this command exits. Stop it with
 `web-view stop`. `--window-size` accepts `WxH` (default 1920x1080). Use
 `web-view resize` to change the window size of a running instance.
+
+A port in use is refused with exit status 1, and no Chrome is started:
+  error: port 9222 already has a CDP-listening Chrome
 """
 
 

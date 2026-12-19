@@ -353,6 +353,9 @@ created when missing:
   without the message. The type is `Error`, `EvalError`, `RangeError`,
   `ReferenceError`, `SyntaxError`, `TypeError`, `URIError`, `AggregateError` or
   `DOMException`. For anything else it is `error: the script failed`.
+  For a refusal of the browser that has no line of its own, it is
+  `error: the browser refused the operation (<class>)`, without the message. For
+  a traceback it is `Traceback (most recent call last):`.
 - The last three fields are only on the lines of `eval`, when the text of the
   script is known: a digest, the length, and the first 80 characters. Two scripts
   have the same digest only when their whole text is the same, so a line break at
@@ -393,7 +396,9 @@ web-view snap after-login                                 # captures the new sta
 
 Interaction verbs accept `--port` and `--tab` for targeting and `--quiet` to silence the success acknowledgment. Element actions support `--timeout`; `press` has none. The default is 15 seconds, and 30 seconds for `scroll-into-view` and for `fill` and `upload` with `--selector`. CSS-first workflows use `--selector <css>` instead of `--role/--name`. See `web-view do -h` for the verb list and `web-view do <verb> -h` for details.
 
-An action timeout returns a nonzero exit status and a concise message with its target and context. To see the full traceback and Playwright call log, place `--debug` before the verb: `web-view do --debug click --role button --name Missing --timeout 1`. Unexpected errors retain their traceback.
+An action timeout returns a nonzero exit status and a concise message with its target and context. To see the full traceback and Playwright call log, place `--debug` before the verb: `web-view do --debug click --role button --name Missing --timeout 1`. `--debug` does the same for any other error of the browser.
+
+A target that matches more than one element is refused, and nothing is done: `error: the target matches 2 elements; give a target that matches 1`.
 
 ### 5. Open, snapshot, and close tabs
 
@@ -520,6 +525,8 @@ web-view usage    [--since YYYY-MM-DD] [--json]    # sum the usage log (off by d
 web-view usage    --clear [--before YYYY-MM-DD]    # remove runs from the usage log
 ```
 
+A run that fails prints its error on stderr and exits with a status that is not 0. A refusal of the browser is one line, `error: ` and the first line of its message (at most 300 characters), such as `error: net::ERR_NAME_NOT_RESOLVED at https://example.invalid/`. `wait`, `state`, `perf` and `console` can add the call log of Playwright below that line. `start` on a port in use prints `error: port 9222 already has a CDP-listening Chrome`. A traceback is a defect of web-view: `web-view issue guide` says how to report it. Only `web-view do --debug` prints one on purpose.
+
 `web-view navigate` reuses an existing CDP Chrome. Without `--tab` / `--new-tab` it targets the first tab (the same tab `start --url` would touch). `--tab` accepts a 0-based index (negatives count from the end), a URL substring (first match wins), or `unique:<substring>`, which requires exactly one URL match; `--new-tab` opens a fresh tab instead. The two flags are mutually exclusive.
 
 `web-view snap` prints one absolute YAML path by default. With `--image`, it prints two absolute paths (PNG then ARIA YAML), composable with `head`, `xargs`, etc. Missing pre-conditions (no CDP Chrome on the given port, multiple instances when `--port` is omitted) produce structured guidance on stderr instead of raw Playwright tracebacks. This applies to every command that needs a running Chrome. With several instances and no `--port`, the message has one line for each port that can be selected:
@@ -544,7 +551,7 @@ To act on an element inside an iframe (SCORM / HTML5 courses, embedded players),
 
 `web-view tab <verb>` manages the tab lifecycle as a thin pass-through to the library's `cdp.open_tab` / `cdp.close_tab` / `cdp.switch_to_tab` helpers. `tab new` opens a fresh tab (`about:blank` unless `--url` is given) and is the preferred form for new code over `navigate --new-tab` (which keeps working). `tab close` requires `--tab` on purpose: closing is destructive, so there is no implicit "first tab" default that could discard a logged-in session by accident. `tab switch` is non-destructive and therefore defaults to the first tab when `--tab` is omitted. Tab selection mirrors `navigate`: a 0-based index (negatives count from the end), a URL substring, or `unique:<substring>`.
 
-`web-view eval` runs a JavaScript expression in a tab (or a chosen frame via `--frame`) and prints the result to stdout as JSON, so it composes with `jq` and friends. It is the escape hatch for anything the structured verbs do not cover (reading `currentSrc` off every `<video>`, pulling computed styles, scraping a value). A result that is not plain JSON data prints an error to stderr, nothing to stdout, and exits 1: a DOM node, `NaN`, `Infinity`, `-Infinity` or a `Date`, also inside an object or an array. Return plain values from a node, such as its `textContent`. `undefined` prints `null`. The content of some objects is lost without an error: a `Map` or a `Set` prints `{}`, so convert it first, for example with `Array.from(value)`. A script that throws, does not parse, or returns a rejected promise prints one line to stderr, `error: the script failed: ` and the first line of the message (at most 300 characters), nothing to stdout, and exits 1. To read the stack, catch the error in the script and return `error.stack`. The expression comes from exactly one source: inline `--js "<expr>"`, `--js -` to read it from stdin (`echo "document.title" | web-view eval --js -`), or `--js-file <path>` to read it from a file (`web-view eval --js-file ./find-media.js --frame index_lms`). `--js` and `--js-file` are mutually exclusive; a missing `--js-file` errors on stderr and exits 1. Keeping multi-line scripts in a file or piping them in avoids the shell-quoting pain of inline JS.
+`web-view eval` runs a JavaScript expression in a tab (or a chosen frame via `--frame`) and prints the result to stdout as JSON, so it composes with `jq` and friends. It is the escape hatch for anything the structured verbs do not cover (reading `currentSrc` off every `<video>`, pulling computed styles, scraping a value). A result that is not plain JSON data prints an error to stderr, nothing to stdout, and exits 1: a DOM node, `NaN`, `Infinity`, `-Infinity` or a `Date`, also inside an object or an array. Return plain values from a node, such as its `textContent`. `undefined` prints `null`. The content of some objects is lost without an error: a `Map` or a `Set` prints `{}`, so convert it first, for example with `Array.from(value)`. A script that throws, does not parse, or returns a rejected promise prints one line to stderr, `error: the script failed: ` and the first line of the message (at most 300 characters), nothing to stdout, and exits 1. To read the stack, catch the error in the script and return `error.stack`. When the page loads again or goes away first, the line is `error: the page went to another address before the script ended`. The expression comes from exactly one source: inline `--js "<expr>"`, `--js -` to read it from stdin (`echo "document.title" | web-view eval --js -`), or `--js-file <path>` to read it from a file (`web-view eval --js-file ./find-media.js --frame index_lms`). `--js` and `--js-file` are mutually exclusive; a missing `--js-file` errors on stderr and exits 1. Keeping multi-line scripts in a file or piping them in avoids the shell-quoting pain of inline JS.
 
 Reusable JavaScript function expressions can take a JSON argument without
 generating a new script for each invocation:

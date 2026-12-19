@@ -9,6 +9,31 @@ All notable changes to this project will be documented in this file. The format 
 - Consolidate project instructions for coding agents in `AGENTS.md`.
 - Document the release policy and reconstruct historical release notes.
 
+## [0.24.7] - 2026-12-19
+
+### Fixed
+
+- A mistake of use, or a refusal of the browser, prints one line on stderr and
+  exits 1. It printed a Python traceback of 20 to 66 lines.
+  - `start` on a port in use: `error: port 9222 already has a CDP-listening
+    Chrome`.
+  - `snap --image --selector` with a selector that is not valid CSS: the line
+    that `inspect` prints.
+  - A `do` verb whose target matches more than one element: `error: the target
+    matches 2 elements; give a target that matches 1`.
+  - `eval` whose page goes away or loads again first: `error: the page went to
+    another address before the script ended`.
+  - Any other error of the browser library that ended a command with a
+    traceback: `error: ` and the first line of its message, at most 300
+    characters.
+- The usage log keeps these lines in place of `Traceback (most recent call
+  last):`. For any other error of the browser library it keeps the class only,
+  as in `error: the browser refused the operation (TimeoutError)`, because the
+  message can hold text of the page.
+
+`web-view do --debug` still prints the full traceback, and so does an error that
+does not come from the browser library: it is a defect to report.
+
 ## [0.24.6] - 2026-12-19
 
 ### Fixed

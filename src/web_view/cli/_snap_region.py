@@ -12,7 +12,10 @@ import argparse
 import re
 from typing import Any
 
+from playwright.sync_api import Error as PlaywrightError
+
 from .. import cdp
+from ._errors import refuses_selector
 
 Box = dict[str, float]
 Target = tuple[str, str] | str
@@ -23,6 +26,11 @@ _AXES = (
     ("x", "width", "viewport_width", "scroll_x", "document_width"),
     ("y", "height", "viewport_height", "scroll_y", "document_height"),
 )
+
+_SELECTOR_PROBLEM = """selector => {
+    try { document.querySelector(selector); return ""; }
+    catch (error) { return `Invalid CSS selector: ${error.message}`; }
+}"""
 
 
 class CaptureError(Exception):
@@ -74,7 +82,7 @@ def resolve_clip(page: Any, arguments: argparse.Namespace, targets: list[Target]
         return None
     boxes: list[Box] = []
     for target in targets:
-        found = cdp.element_boxes(page, target)
+        found = _target_boxes(page, target)
         if not found:
             raise CaptureError(
                 f"no visible element matches {describe_target(target)} in the top frame"
@@ -82,6 +90,23 @@ def resolve_clip(page: Any, arguments: argparse.Namespace, targets: list[Target]
         boxes.extend(found)
     padding = arguments.padding or (0.0, 0.0)
     return build_clip(cdp.page_metrics(page), arguments.region or {}, boxes, padding)
+
+
+def _target_boxes(page: Any, target: Target) -> list[Box]:
+    """Return the boxes of `target`, and refuse a bad selector as `inspect` does.
+
+    The page checks the selector only after a failure, because Playwright also
+    accepts selectors that are not CSS, such as `text=Save`.
+    """
+    try:
+        return cdp.element_boxes(page, target)
+    except PlaywrightError as error:
+        if not isinstance(target, str) or not refuses_selector(error):
+            raise
+        problem = cdp.evaluate(page, _SELECTOR_PROBLEM, target)
+        if not problem:
+            raise
+        raise CaptureError(problem) from error
 
 
 def describe_target(target: Target) -> str:

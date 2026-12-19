@@ -10,8 +10,10 @@ from __future__ import annotations
 import argparse
 import sys
 
+from playwright.sync_api import Error as PlaywrightError
 from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 
+from .._errors import matched_elements
 from . import (
     _check,
     _click,
@@ -46,7 +48,8 @@ Common options:
   --quiet / -q    suppress the success ack on stdout
   --viewport <width>x<height>
                   page size in CSS pixels for this command only (e.g. 360x740)
-  --debug         show the full timeout traceback (before the verb)
+  --debug         show the full traceback of a timeout or of another browser
+                  error (before the verb)
 
 Frame targeting (all verbs except `press`):
   --frame auto    search the top frame, then its child frames; first hit
@@ -59,6 +62,9 @@ Frame targeting (all verbs except `press`):
 
   web-view do click --role button --name "ENTER"            # auto-find frame
   web-view do click --role radio --name "Option B" --frame index_lms
+
+A target that matches more than one element is refused, and nothing is done:
+  error: the target matches 2 elements; give a target that matches 1
 
 Page size:
   The page returns to the window size when the command ends, so pass
@@ -82,7 +88,7 @@ def _target(arguments: argparse.Namespace) -> str:
 
 
 def run(arguments: argparse.Namespace) -> int:
-    """Report expected action timeouts without concealing other errors."""
+    """Report a timeout or an ambiguous target without concealing other errors."""
     try:
         return int(arguments.func(arguments))
     except PlaywrightTimeoutError as error:
@@ -99,6 +105,15 @@ def run(arguments: argparse.Namespace) -> int:
             file=sys.stderr,
         )
         return 1
+    except PlaywrightError as error:
+        count = matched_elements(error)
+        if count is None or arguments.debug:
+            raise
+        print(
+            f"error: the target matches {count} elements; give a target that matches 1",
+            file=sys.stderr,
+        )
+        return 1
 
 
 def register(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
@@ -108,7 +123,11 @@ def register(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) ->
         epilog=EPILOG,
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
-    parser.add_argument("--debug", action="store_true", help="show full timeout traceback")
+    parser.add_argument(
+        "--debug",
+        action="store_true",
+        help="show the full traceback of a timeout or of another browser error",
+    )
     verb_parsers = parser.add_subparsers(dest="verb", required=True, metavar="<verb>")
     _click.register(verb_parsers)
     _fill.register(verb_parsers)

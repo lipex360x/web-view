@@ -37,6 +37,10 @@ _PS_EXPECTED_PARTS = 2
 _LAST_PORT = 65535
 
 
+class PortInUseError(RuntimeError):
+    """A Chrome already listens on the port that a new one was asked to use."""
+
+
 def _resolve_chrome_binary() -> str:
     """Locate the system Chrome / Chromium binary cross-platform."""
     system = platform.system()
@@ -115,7 +119,7 @@ def start_chrome(
     so it survives the Python parent exiting.
     """
     if is_cdp_ready(port, timeout_s=1):
-        raise RuntimeError(f"port {port} already has a CDP-listening Chrome")
+        raise PortInUseError(f"port {port} already has a CDP-listening Chrome")
     width, height = window_size
     command_argv = [
         binary or _resolve_chrome_binary(),
