@@ -13,7 +13,7 @@ import sys
 from playwright.sync_api import Error as PlaywrightError
 
 _MAX_MESSAGE = 300
-_METHOD = re.compile(r"[A-Z]\w*\.\w+: ")
+_METHOD = re.compile(r"\A[A-Z]\w*\.\w+: ")
 _MATCHES = re.compile(r"strict mode violation: .* resolved to (\d+) elements:")
 _PAGE_WENT_AWAY = "Execution context was destroyed"
 

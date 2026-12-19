@@ -5,10 +5,10 @@ from __future__ import annotations
 import argparse
 import re
 import sys
-from pathlib import Path
 from typing import Any
 
 from .. import cdp
+from ._paths import resolve_path, using_path
 from ._shared import resolve_single_port, resolve_target_tab
 from ._snap_region import (
     CaptureError,
@@ -21,6 +21,7 @@ from ._snap_region import (
 from ._viewport import add_viewport_argument, apply_viewport
 
 _DEFAULT_MAX_CHARS = 16000
+_UNUSABLE = "cannot write to --destination-dir"
 
 
 def _nonnegative(value: str) -> int:
@@ -45,12 +46,12 @@ def _print_snapshot(snapshot: str, limit: int) -> None:
 def _save_capture(
     page: Any, arguments: argparse.Namespace, safe_slug: str, targets: list[Target]
 ) -> int:
-    destination_dir = Path(arguments.destination_dir).expanduser().resolve()
+    destination_dir = resolve_path(_UNUSABLE, arguments.destination_dir)
     if not arguments.image:
-        destination_dir.mkdir(parents=True, exist_ok=True)
-        index = cdp.next_index(destination_dir)
-        aria_path = destination_dir / f"{index:02d}-{safe_slug}.aria.yaml"
-        cdp.aria_snapshot(page, aria_path, include_frames=arguments.include_frames)
+        with using_path(_UNUSABLE, destination_dir):
+            index = cdp.next_index(destination_dir)
+            aria_path = destination_dir / f"{index:02d}-{safe_slug}.aria.yaml"
+            cdp.aria_snapshot(page, aria_path, include_frames=arguments.include_frames)
         print(str(aria_path.resolve()))
         return 0
     try:
@@ -58,14 +59,15 @@ def _save_capture(
     except CaptureError as error:
         print(f"error: {error}", file=sys.stderr)
         return 1
-    destination_dir.mkdir(parents=True, exist_ok=True)
-    image_path, aria_path = cdp.dual_snapshot(
-        page,
-        safe_slug,
-        dest_dir=destination_dir,
-        include_frames=arguments.include_frames,
-        clip=clip,
-    )
+    with using_path(_UNUSABLE, destination_dir):
+        destination_dir.mkdir(parents=True, exist_ok=True)
+        image_path, aria_path = cdp.dual_snapshot(
+            page,
+            safe_slug,
+            dest_dir=destination_dir,
+            include_frames=arguments.include_frames,
+            clip=clip,
+        )
     print(str(image_path.resolve()))
     print(str(aria_path.resolve()))
     return 0
@@ -183,6 +185,9 @@ Output:
   With --image: write both NN-<slug>.png and NN-<slug>.aria.yaml,
   printing the PNG path first, then the YAML path. NN is the next free
   integer in the destination directory across both capture types.
+  A directory that cannot be made or written prints one line and exits 1, and
+  no capture is left:
+    error: cannot write to --destination-dir '<path>': <reason>
 
     web-view snap --image | head -1 | xargs open
 

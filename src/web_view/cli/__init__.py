@@ -35,6 +35,7 @@ from . import (
     _wait,
 )
 from ._errors import print_browser_error
+from ._paths import PathError
 from ._usage_log import CommandParser, log_path, run_logged
 from ._version import resolve_version
 
@@ -47,6 +48,9 @@ Errors:
   not 0. `issue check` prints the problems of a body on stdout.
   A refusal of the browser is one line: `error: ` and its message.
   `wait`, `state`, `perf` and `console` put their own words before the message.
+  A path in an option that cannot be read or written is one line, with the
+  option, the path and the reason, and no file is left:
+    error: cannot write --out '<path>': <reason>
   Every command that takes `--port` refuses 0, the port of an instance whose
   port is not known, and any other number that is not from 1 to 65535.
   A traceback is a defect of web-view: `web-view issue guide` says how to report
@@ -115,13 +119,16 @@ def _refuses_port(arguments: argparse.Namespace) -> bool:
 
 
 def _handle(arguments: argparse.Namespace) -> int:
-    """Run the command. An error of the browser library becomes one line on stderr."""
+    """Run the command. A path or a browser that refuses becomes one line on stderr."""
     if _refuses_port(arguments):
         return 1
     try:
         if arguments.command == "do":
             return _do.run(arguments)
         return int(arguments.func(arguments))
+    except PathError as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 1
     except PlaywrightError as error:
         if getattr(arguments, "debug", False):
             raise

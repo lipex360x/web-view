@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import argparse
 import os
-import sys
 from typing import Any
 
 from ... import cdp
+from .._paths import check_readable, using_path
 from ._shared import (
     ACTION_TIMEOUT_SECONDS,
     DEFAULT_TIMEOUT_SECONDS,
@@ -31,9 +31,9 @@ def _perform(page: Any, addressing: tuple[str, str] | str, arguments: argparse.N
 
 
 def handle(arguments: argparse.Namespace) -> int:
-    if not os.path.exists(arguments.file):
-        print(f"error: no such file: {arguments.file}", file=sys.stderr)
-        return 1
+    path = os.path.realpath(arguments.file) if arguments.file else ""
+    with using_path("cannot read --file", path):
+        check_readable(path)
     apply_default_timeout(
         arguments, role_seconds=DEFAULT_TIMEOUT_SECONDS, selector_seconds=ACTION_TIMEOUT_SECONDS
     )
@@ -46,9 +46,10 @@ Examples:
   web-view do upload --selector "input[type=file]" --file ./avatar.png
   web-view do upload --role button --name "Attach" --file ./a.pdf --frame 1
 
-`--file` is required and must point to an existing path. With any other path,
-the command exits 1 before it connects to the browser:
-  error: no such file: ./report.pdf
+`--file` is required and must point to a path that can be read. With any other
+path, the command prints one line with the reason and exits 1 before it connects
+to the browser. For a file that does not exist the line starts with:
+  error: cannot read --file '<path>': [Errno 2] No such file or directory
 
 `--frame` targets a frame (index, URL substring, or 'auto'; default 'auto').
 """

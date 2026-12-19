@@ -6,7 +6,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from ._shared import wait_locator
+from ._shared import wait_locator, write_whole
 
 
 def capture_download(
@@ -64,9 +64,10 @@ def download_resource(context: Any, source_url: str, destination: Path) -> dict[
     Uses `context.request.get`, so the browser's auth cookies are reused and a
     resource behind a login is reachable without re-authenticating. Writes the
     response body to `destination` and returns `{"status", "bytes"}`. The caller
-    decides what a non-2xx status means.
+    decides what a non-2xx status means. When only a part can be written, the
+    file is removed.
     """
     status, body = fetch_resource(context, source_url)
     destination.parent.mkdir(parents=True, exist_ok=True)
-    destination.write_bytes(body)
+    write_whole(destination, body)
     return {"status": status, "bytes": len(body)}

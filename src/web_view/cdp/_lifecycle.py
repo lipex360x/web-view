@@ -20,6 +20,7 @@ import shutil
 import signal
 import subprocess
 import time
+from contextlib import suppress
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -35,10 +36,16 @@ _HELPER_MARKERS: tuple[str, ...] = (" --type=", "Chrome Helper", "Chromium Helpe
 _WMIC_MIN_PARTS = 3
 _PS_EXPECTED_PARTS = 2
 _LAST_PORT = 65535
+_READY_SECONDS = 15
+_STOP_SECONDS = 5.0
 
 
 class PortInUseError(RuntimeError):
     """A Chrome already listens on the port that a new one was asked to use."""
+
+
+class ChromeNotReadyError(RuntimeError):
+    """The Chrome that was started did not answer in time, and it was ended."""
 
 
 def _resolve_chrome_binary() -> str:
@@ -100,6 +107,30 @@ def wait_for_chrome_stopped(port: int, *, timeout_s: int = 15) -> bool:
     )
 
 
+def _is_group_gone(process: subprocess.Popen[bytes]) -> bool:
+    if process.poll() is None:
+        return False
+    try:
+        os.killpg(process.pid, 0)
+    except (ProcessLookupError, PermissionError):
+        return True
+    return False
+
+
+def _end_started_chrome(process: subprocess.Popen[bytes]) -> None:
+    """End `process` and every process of its group, and wait until they are gone."""
+    if platform.system() == "Windows":
+        process.terminate()
+        with suppress(subprocess.TimeoutExpired):
+            process.wait(timeout=_STOP_SECONDS)
+        return
+    for request in (signal.SIGTERM, signal.SIGKILL):
+        with suppress(ProcessLookupError, PermissionError):
+            os.killpg(process.pid, request)
+        if _poll_until(lambda: _is_group_gone(process), timeout_s=_STOP_SECONDS, sleep_s=0.05):
+            return
+
+
 def start_chrome(
     *,
     port: int = DEFAULT_CDP_PORT,
@@ -116,7 +147,8 @@ def start_chrome(
     `cdp.set_window_size(page, ...)` to resize a running instance.
 
     Returns the spawned Popen. Chrome runs in its own process group on Unix
-    so it survives the Python parent exiting.
+    so it survives the Python parent exiting. When it does not answer in 15
+    seconds, it is ended and a `RuntimeError` is raised.
     """
     if is_cdp_ready(port, timeout_s=1):
         raise PortInUseError(f"port {port} already has a CDP-listening Chrome")
@@ -140,9 +172,12 @@ def start_chrome(
     if platform.system() != "Windows":
         popen_kwargs["preexec_fn"] = os.setsid
     process = subprocess.Popen(command_argv, **popen_kwargs)
-    if not is_cdp_ready(port, timeout_s=15):
-        process.terminate()
-        raise RuntimeError(f"Chrome on port {port} did not become CDP-ready in 15s")
+    if not is_cdp_ready(port, timeout_s=_READY_SECONDS):
+        _end_started_chrome(process)
+        raise ChromeNotReadyError(
+            f"Chrome on port {port} did not answer in {_READY_SECONDS} seconds; "
+            f"another Chrome may use the profile directory {str(user_data_dir)!r}"
+        )
     return process
 
 

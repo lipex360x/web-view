@@ -11,12 +11,15 @@ Centralises small reuse points:
     `hover`, …) and by `inspect_element`.
   * `ensure_storage_kind` — the `kind in {"local", "session"}` guard used
     by every storage helper.
+  * `write_whole` writes a file and leaves no part of it behind on a failure.
 """
 
 from __future__ import annotations
 
 import http.client
 import re
+from contextlib import suppress
+from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -66,6 +69,23 @@ def poll_localhost_json(port: int, *, request_timeout_s: float = 1.0) -> bool:
     primitive.
     """
     return read_version_endpoint(port, request_timeout_s=request_timeout_s) is not None
+
+
+def write_whole(destination: Path, content: str | bytes) -> None:
+    """Write `content` to `destination`. When only a part can be written, remove the file.
+
+    Text is written as UTF-8. A destination that cannot be opened is not touched.
+    """
+    is_text = isinstance(content, str)
+    handle = destination.open("w" if is_text else "wb", encoding="utf-8" if is_text else None)
+    try:
+        with handle:
+            handle.write(content)
+    except BaseException:
+        if destination.is_file():
+            with suppress(OSError):
+                destination.unlink()
+        raise
 
 
 def locator_by_role(root: Any, role: str, name: Any, *, exact: bool) -> Any:

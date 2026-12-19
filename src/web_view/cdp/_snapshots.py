@@ -9,13 +9,14 @@ directory.
 from __future__ import annotations
 
 import re
+from contextlib import suppress
 from pathlib import Path
 from typing import Any, cast
 from urllib.parse import urlsplit
 
 from playwright.sync_api import Error as PlaywrightError
 
-from ._shared import locator_by_role, same_origin
+from ._shared import locator_by_role, same_origin, write_whole
 
 CROSS_ORIGIN_NOTE = "- iframe (cross-origin, not captured)"
 UNREADABLE_NOTE = "(could not be read, not captured)"
@@ -64,7 +65,7 @@ def aria_snapshot(
         text = _inline_child_frames(page, text, getattr(page, "url", ""))
     if destination is not None:
         destination.parent.mkdir(parents=True, exist_ok=True)
-        destination.write_text(text + "\n", encoding="utf-8")
+        write_whole(destination, text + "\n")
     return text
 
 
@@ -164,7 +165,8 @@ def dual_snapshot(
 
     Returns (png_path, aria_path). `index` auto-assigned if None. `clip`
     limits the PNG to one document region (see `screenshot`); the ARIA YAML
-    always covers the whole page.
+    always covers the whole page. When one of the two files cannot be written,
+    neither is left.
     """
     safe_slug = re.sub(r"[^a-z0-9-]+", "-", slug.lower()).strip("-")
     if not safe_slug:
@@ -172,8 +174,15 @@ def dual_snapshot(
     resolved_index = next_index(dest_dir) if index is None else index
     png_path = dest_dir / f"{resolved_index:02d}-{safe_slug}.png"
     aria_path = dest_dir / f"{resolved_index:02d}-{safe_slug}.aria.yaml"
-    screenshot(page, png_path, clip=clip)
-    aria_snapshot(page, aria_path, include_frames=include_frames)
+    is_new = not png_path.exists()
+    try:
+        screenshot(page, png_path, clip=clip)
+        aria_snapshot(page, aria_path, include_frames=include_frames)
+    except OSError:
+        if is_new:
+            with suppress(OSError):
+                png_path.unlink()
+        raise
     return png_path, aria_path
 
 

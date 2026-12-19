@@ -9,6 +9,28 @@ All notable changes to this project will be documented in this file. The format 
 - Consolidate project instructions for coding agents in `AGENTS.md`.
 - Document the release policy and reconstruct historical release notes.
 
+## [0.25.3] - 2026-12-19
+
+### Fixed
+
+- A file or a directory that an option names and that cannot be read or written
+  prints one line with the option, the path and the reason of the system, with
+  exit status 1. `snap`, `download`, `start` and `eval` could print a traceback.
+  - `error: cannot write to --destination-dir '<path>': <reason>`, and the same
+    form for `download --out`, `start --user-data-dir`, `perf --trace`,
+    `install skill --target`, `do upload --file` and `eval --js-file`.
+  - The reason for a script that is not UTF-8 is `the file is not UTF-8 text`.
+  - `perf --trace`, `install skill --target` and `do upload --file` had a line
+    with other words, such as `error: no such file: <path>`.
+- A command that fails in this way leaves no capture and no part of a file.
+  `install skill` puts back the files that were there.
+- `start` prints one line when Chrome does not answer in 15 seconds. The line
+  names the port and the profile directory, which another Chrome may use. It
+  printed a traceback. Every process that this `start` began is ended.
+- The error line of the browser loses the name of the method, such as
+  `Page.evaluate: `, only at the start of the message. Words in the middle of the
+  message could be removed.
+
 ## [0.25.2] - 2026-12-19
 
 ### Fixed
