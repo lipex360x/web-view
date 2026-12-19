@@ -532,7 +532,7 @@ error: 2 CDP Chrome instances are running; add --port <port>:
 web-view list shows what each one has open.
 ```
 
-An instance that `web-view list` shows with port `0` has an unknown port. A command without `--port` does not count it and never uses it.
+An instance that `web-view list` shows with port `0` has an unknown port. A command without `--port` does not count it and never uses it. `web-view stop --port 0` is refused with exit status 1 and stops nothing, because 0 would name every such instance at once. A negative port, or one above 65535, is refused in the same way.
 
 By default the ARIA YAML recurses into same-origin iframes: each `- iframe` leaf is expanded in place, with the child frame's accessibility tree inlined under the node and labelled with the frame URL. This makes content rendered inside an iframe (SCORM / HTML5 courses, embedded players) visible to the structured snapshot instead of stopping at a bare `- iframe`. Cross-origin frames are annotated `- iframe (cross-origin, not captured)` so the omission is explicit rather than silent. Frames without a URL of their own (`srcdoc`, `about:blank`) count as same-origin. A same-origin frame that cannot be read within 5 seconds, such as an SVG document, is marked `- iframe "<url>" (could not be read, not captured)` and the rest of the tree is kept. Pass `--no-frames` for the legacy top-frame-only output.
 
@@ -590,7 +590,7 @@ cdp.stop_chrome(*, port=None, pid=None, process=None) -> int      # exactly one 
 cdp.list_cdp_instances() -> list[CdpInstance]                      # cross-platform
 ```
 
-`CdpInstance` is a dataclass with `pid`, `port`, `user_data_dir`, `cmdline`. The `list_cdp_instances()` function filters out Chrome helper processes (renderer, GPU, network) that inherit the parent's `--remote-debugging-port=` cmdline.
+`CdpInstance` is a dataclass with `pid`, `port`, `user_data_dir`, `cmdline`. The `list_cdp_instances()` function filters out Chrome helper processes (renderer, GPU, network) that inherit the parent's `--remote-debugging-port=` cmdline. `stop_chrome` raises `ValueError` for a `port` that is not between 1 and 65535: an instance listed with port `0` has an unknown port, so end it with `pid=`.
 
 ### Connect + tab selection
 

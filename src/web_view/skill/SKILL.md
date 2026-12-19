@@ -16,7 +16,7 @@ For guided browsing, list existing instances first, then reuse a suitable visibl
 ## Local installation
 
 - Executable: `~/.local/bin/web-view` (the uv tool default). Examples below use `web-view`; use the absolute path if PATH does not resolve it.
-- This guide was checked against version **0.24.5**. Do not run help for every new conversation or every routine command. Consult `web-view <command> -h` (or `web-view do <verb> -h`) for an unfamiliar option, a syntax error, or a version mismatch. Use `web-view --version` when investigating compatibility.
+- This guide was checked against version **0.24.6**. Do not run help for every new conversation or every routine command. Consult `web-view <command> -h` (or `web-view do <verb> -h`) for an unfamiliar option, a syntax error, or a version mismatch. Use `web-view --version` when investigating compatibility.
 - Install the bundled skill with `web-view install skill` (Codex, global by default). Use `--agent claude`, `--scope local`, or `--target <parent-skills-directory>` when needed. Re-run with `--force` after upgrading to refresh an installed copy; existing files are backed up. Maintain this skill in the web-view repository at `src/web_view/skill/`; installed copies are snapshots.
 - CLI installation uses a uv tool environment. Python imports in another interpreter are not automatically available. Prefer the CLI for browser tasks; do not install dependencies just to reproduce CLI functionality.
 
@@ -144,7 +144,7 @@ web-view stop --port 9333
 - `resize` changes the OS window. Chrome does not go below a window width of 500 pixels, visible or headless; use `--viewport` for a narrower page (see Responsive checks). `resize --viewport` no longer exists.
 - `tab new` opens `about:blank` by default; `tab close` requires `--tab`; `tab switch` brings the chosen tab to the front.
 - `download` reuses the browser context's cookies. It prints HTTP status and saved byte count; a non-2xx status is an error. Use it only for resources within the user's requested task.
-- `stop` terminates the chosen Chrome instance. Target an explicit port during cleanup to avoid stopping another task's browser.
+- `stop` terminates the chosen Chrome instance. Target an explicit port during cleanup to avoid stopping another task's browser. `stop --port 0` is refused with exit status 1: 0 is the port that `web-view list` shows for every instance of unknown port, and such an instance may belong to the user.
 
 ## Page load performance
 

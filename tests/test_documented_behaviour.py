@@ -356,3 +356,9 @@ def test_documents_say_a_clear_with_no_run_to_remove_changes_no_file(capsys: Any
 def test_documents_say_the_usage_log_holds_the_argument_of_eval(capsys: Any) -> None:
     for text in (_help(capsys, "usage"), _skill(), _readme()):
         assert "the JSON of `eval --argument`" in " ".join(text.split())
+
+
+def test_documents_say_that_stop_refuses_port_zero(capsys: Any) -> None:
+    assert "`--port 0` is refused" in _help(capsys, "stop")
+    assert "`web-view stop --port 0` is refused" in _readme()
+    assert "`stop --port 0` is refused" in _skill()
