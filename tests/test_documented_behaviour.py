@@ -438,3 +438,20 @@ def test_documents_say_where_issue_check_prints_the_problems(capsys: Any, tmp_pa
     printed = capsys.readouterr()
     assert "`Cases` is empty" in printed.out
     assert printed.err == ""
+
+
+def test_documents_say_console_entries_are_in_the_order_of_chrome(capsys: Any) -> None:
+    for text in (_help(capsys, "console"), _skill(), _readme()):
+        flat = " ".join(text.split())
+        assert "order they happened" not in flat
+        assert "in the order that Chrome reports them" in flat
+        assert "A `csp` entry can come after the messages of scripts that ran later." in flat
+
+
+def test_documents_say_which_form_text_inspect_can_print(capsys: Any) -> None:
+    for text in (_help(capsys, "inspect"), _skill(), _readme()):
+        flat = " ".join(text.split())
+        assert "values are excluded" not in flat
+        assert "select values" not in flat
+        assert "can hold the options of a select" in flat
+        assert "the default text of a textarea" in flat
