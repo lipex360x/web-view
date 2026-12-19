@@ -16,7 +16,7 @@ For guided browsing, list existing instances first, then reuse a suitable visibl
 ## Local installation
 
 - Executable: `~/.local/bin/web-view` (the uv tool default). Examples below use `web-view`; use the absolute path if PATH does not resolve it.
-- This guide was checked against version **0.23.0**. Do not run help for every new conversation or every routine command. Consult `web-view <command> -h` (or `web-view do <verb> -h`) for an unfamiliar option, a syntax error, or a version mismatch. Use `web-view --version` when investigating compatibility.
+- This guide was checked against version **0.23.1**. Do not run help for every new conversation or every routine command. Consult `web-view <command> -h` (or `web-view do <verb> -h`) for an unfamiliar option, a syntax error, or a version mismatch. Use `web-view --version` when investigating compatibility.
 - Install the bundled skill with `web-view install skill` (Codex, global by default). Use `--agent claude`, `--scope local`, or `--target <parent-skills-directory>` when needed. Re-run with `--force` after upgrading to refresh an installed copy; existing files are backed up. Maintain this skill in the web-view repository at `src/web_view/skill/`; installed copies are snapshots.
 - CLI installation uses a uv tool environment. Python imports in another interpreter are not automatically available. Prefer the CLI for browser tasks; do not install dependencies just to reproduce CLI functionality.
 
@@ -79,7 +79,7 @@ Add `--image` when the user requests a screenshot or the task depends on layout,
 web-view snap visual-check --image --port 9333 --destination-dir /tmp/web-view-captures
 ```
 
-To capture only part of the page, add `--selector` (repeatable) or `--role` + `--name` pairs, with optional `--padding N` or `--padding horizontal,vertical`. The PNG covers every visible match, even below the fold. `--region x=..,y=..,width=..,height=..` takes pixels or viewport percentages from the visible top-left corner; omitted keys stay loose, and with targets each key replaces only that edge (for example `--selector '#panel' --region x=0,width=100%`). These options require `--image` and read only the top frame. Some roles, such as `alert`, take their name only from `aria-label`; use a selector when a role target is not found.
+To capture only part of the page, add `--selector` (repeatable) or `--role` + `--name` pairs, with optional `--padding N` or `--padding horizontal,vertical`. The PNG covers every visible match, even below the fold. A match counts as visible when it has a size, also with `visibility: hidden`. `--region x=..,y=..,width=..,height=..` takes pixels or viewport percentages from the visible top-left corner; omitted keys stay loose, and with targets each key replaces only that edge (for example `--selector '#panel' --region x=0,width=100%`). These options require `--image` and read only the top frame. Some roles, such as `alert`, take their name only from `aria-label`; use a selector when a role target is not found.
 
 ```bash
 web-view snap panel --image --selector '#panel' --padding 16 --port 9333 --destination-dir /tmp/web-view-captures
