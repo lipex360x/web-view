@@ -189,7 +189,7 @@ def test_stop_without_port_errors_when_multiple(
     exit_code = _run(["stop"])
     assert exit_code != 0
     captured = capsys.readouterr()
-    assert "2 CDP Chrome instances running" in captured.err
+    assert "2 CDP Chrome instances are running" in captured.err
     assert "--port 9222" in captured.err
     assert "--port 9223" in captured.err
     assert fake_cdp["stopped"] == []
@@ -354,7 +354,7 @@ def test_navigate_without_port_errors_when_multiple(
     exit_code = _run(["navigate", "--url", "https://foo.test"])
     assert exit_code != 0
     captured = capsys.readouterr()
-    assert "2 CDP Chrome instances running" in captured.err
+    assert "2 CDP Chrome instances are running" in captured.err
     assert "--port 9222" in captured.err
     assert "--port 9223" in captured.err
     assert fake_cdp["goto_calls"] == []
@@ -396,7 +396,7 @@ def test_snap_without_port_errors_when_multiple(
     exit_code = _run(["snap", "--destination-dir", str(tmp_path)])
     assert exit_code != 0
     captured = capsys.readouterr()
-    assert "2 CDP Chrome instances running" in captured.err
+    assert "2 CDP Chrome instances are running" in captured.err
     assert "--port 9222" in captured.err
 
 

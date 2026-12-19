@@ -128,10 +128,16 @@ def print_no_instances() -> None:
     )
 
 
-def print_ambiguous_instances(instances: list[Any]) -> None:
-    lines = [f"{len(instances)} CDP Chrome instances running. Specify --port:"]
-    for instance in instances:
-        lines.append(f"  web-view stop --port {instance.port}")
+def print_ambiguous_instances(ports: list[int], *, full_command: str | None = None) -> None:
+    """Ask for `--port`, with one line for each port that can be selected.
+
+    With `full_command`, each line is that command, ready to copy.
+    """
+    prefix = f"{full_command} " if full_command else ""
+    lines = [f"error: {len(ports)} CDP Chrome instances are running; add --port <port>:"]
+    lines.extend(f"  {prefix}--port {port}" for port in sorted(ports))
+    if not full_command:
+        lines.append("web-view list shows what each one has open.")
     print("\n".join(lines), file=sys.stderr)
 
 
@@ -148,13 +154,17 @@ def print_no_tab_found(selector: str) -> None:
     )
 
 
-def resolve_single_port(explicit_port: int | None) -> int | None:
+def resolve_single_port(
+    explicit_port: int | None, *, full_command: str | None = None
+) -> int | None:
     """Pick the port a port-bound command should target.
 
     If `explicit_port` is given, verify a CDP Chrome listens there and
     return it (or print a structured error and return None). With no
-    explicit port: auto-resolve when exactly one instance is running;
-    error out with port-list guidance when zero or 2+ are running.
+    explicit port: auto-resolve when exactly one instance can be selected;
+    error out with guidance when zero or 2+ can. An instance listed with
+    port 0 has an unknown port, so it cannot be selected and does not count.
+    `full_command` goes before each port in the guidance for 2+.
     """
     if explicit_port is not None:
         instances = [
@@ -165,14 +175,14 @@ def resolve_single_port(explicit_port: int | None) -> int | None:
             return None
         return explicit_port
 
-    instances = cdp.list_cdp_instances()
-    if not instances:
+    ports = [instance.port for instance in cdp.list_cdp_instances() if instance.port > 0]
+    if not ports:
         print_no_instances()
         return None
-    if len(instances) > 1:
-        print_ambiguous_instances(instances)
+    if len(ports) > 1:
+        print_ambiguous_instances(ports, full_command=full_command)
         return None
-    return instances[0].port
+    return ports[0]
 
 
 @contextmanager

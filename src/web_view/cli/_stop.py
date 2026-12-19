@@ -9,7 +9,7 @@ from ._shared import resolve_single_port
 
 
 def handle(arguments: argparse.Namespace) -> int:
-    target_port = resolve_single_port(arguments.port)
+    target_port = resolve_single_port(arguments.port, full_command="web-view stop")
     if target_port is None:
         return 1
     killed = cdp.stop_chrome(port=target_port)
@@ -24,7 +24,9 @@ Examples:
 
 `--port` is optional when exactly one CDP Chrome is running. With zero
 instances, prints a hint pointing at `web-view start`. With two or more,
-prints the candidate `--port` values and exits with a non-zero status.
+prints one `web-view stop --port <port>` line for each and exits with a
+non-zero status. An instance that `web-view list` shows with port 0 does not
+count: its port is not known.
 """
 
 
