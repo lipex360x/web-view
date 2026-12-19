@@ -338,3 +338,21 @@ def _layout_modules(docstring: str) -> list[str]:
 def test_package_layout_names_every_module_of_cdp_once() -> None:
     modules = sorted(module.name for module in iter_modules(cdp.__path__))
     assert _layout_modules(cdp.__doc__ or "") == modules
+
+
+def test_documents_say_console_prints_only_the_last_page_of_a_load(capsys: Any) -> None:
+    for text in (_help(capsys, "console"), _skill(), _readme()):
+        assert (
+            "When the page goes to another page before the load event, only the entries of the "
+            "last page are printed."
+        ) in " ".join(text.split())
+
+
+def test_documents_say_a_clear_with_no_run_to_remove_changes_no_file(capsys: Any) -> None:
+    for text in (_help(capsys, "usage"), _readme()):
+        assert "With no run to remove, it changes no file." in " ".join(text.split())
+
+
+def test_documents_say_the_usage_log_holds_the_argument_of_eval(capsys: Any) -> None:
+    for text in (_help(capsys, "usage"), _skill(), _readme()):
+        assert "the JSON of `eval --argument`" in " ".join(text.split())
