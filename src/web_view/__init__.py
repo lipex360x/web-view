@@ -1,15 +1,12 @@
-"""web-view — reusable CDP / Playwright toolkit for driving Chrome.
+"""web-view: reusable CDP / Playwright toolkit for driving Chrome.
 
-Re-exports everything from `cdp` at the package root, so callers can write
-either of:
+The helpers live in the `cdp` subpackage:
 
     from web_view import cdp
-    cdp.click(page, "button", "Submit")
 
-or
-
-    import web_view as cdp
-    cdp.click(page, "button", "Submit")
+    with cdp.connect(port=9222) as (_, context):
+        page = cdp.find_page(context, url_contains="example.com")
+        cdp.click(page, "button", "Submit")
 """
 
 from . import cdp

@@ -17,7 +17,24 @@ Two helpers, two different mental models:
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 from typing import Any
+
+from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
+
+_FOLLOW_TIMEOUT_MS = 2000
+_FOLLOWS_WINDOW = """({width, height}) =>
+    Math.abs(outerWidth - width) <= 1 && Math.abs(outerHeight - height) <= 1"""
+
+
+@contextmanager
+def _window_session(page: Any) -> Iterator[tuple[Any, dict[str, Any]]]:
+    cdp_session = page.context.new_cdp_session(page)
+    try:
+        yield cdp_session, cdp_session.send("Browser.getWindowForTarget")
+    finally:
+        cdp_session.detach()
 
 
 def set_window_size(page: Any, *, width: int, height: int) -> None:
@@ -26,19 +43,35 @@ def set_window_size(page: Any, *, width: int, height: int) -> None:
     Sends `Browser.getWindowForTarget` followed by `Browser.setWindowBounds`
     through a short-lived CDP session attached to `page`.
     """
-    cdp_session = page.context.new_cdp_session(page)
-    try:
-        window_info = cdp_session.send("Browser.getWindowForTarget")
-        window_identifier = window_info["windowId"]
+    with _window_session(page) as (cdp_session, window):
         cdp_session.send(
             "Browser.setWindowBounds",
             {
-                "windowId": window_identifier,
+                "windowId": window["windowId"],
                 "bounds": {"width": width, "height": height},
             },
         )
-    finally:
-        cdp_session.detach()
+
+
+def page_has_window_size(page: Any) -> bool:
+    """Say whether `page` was laid out for the size that its window has now.
+
+    Chrome keeps the old size of a page behind another tab, with the old window
+    size in `outerWidth` and `outerHeight`. A page in front gets the new size
+    shortly after the window, so this waits for it, with an upper bound.
+    """
+    with _window_session(page) as (_, window):
+        bounds = window["bounds"]
+    try:
+        page.wait_for_function(
+            _FOLLOWS_WINDOW,
+            arg={"width": bounds["width"], "height": bounds["height"]},
+            timeout=_FOLLOW_TIMEOUT_MS,
+            polling=50,
+        ).dispose()
+    except PlaywrightTimeoutError:
+        return False
+    return True
 
 
 def set_viewport(page: Any, *, width: int, height: int) -> None:

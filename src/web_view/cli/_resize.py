@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import argparse
+import shlex
+import sys
 
 from .. import cdp
+from ..cdp._window import page_has_window_size
 from ._shared import connected_tab
 
 
@@ -18,13 +21,28 @@ class _RemovedViewport(argparse.Action):
         )
 
 
+def _switch_command(arguments: argparse.Namespace) -> str:
+    command = ["web-view", "tab", "switch"]
+    if arguments.tab is not None:
+        command += ["--tab", arguments.tab]
+    if arguments.port is not None:
+        command += ["--port", str(arguments.port)]
+    return shlex.join(command)
+
+
 def handle(arguments: argparse.Namespace) -> int:
     with connected_tab(arguments.port, arguments.tab) as page:
         if page is None:
             return 1
         cdp.set_window_size(page, width=arguments.width, height=arguments.height)
         if not arguments.quiet:
-            print(f"resized: {arguments.width}x{arguments.height}")
+            print(f"resized: {arguments.width}x{arguments.height}", flush=True)
+        if not page_has_window_size(page):
+            print(
+                "warning: the page keeps its size until the tab is in front: "
+                f"{_switch_command(arguments)}",
+                file=sys.stderr,
+            )
     return 0
 
 
@@ -42,6 +60,11 @@ resizes the window or Chrome restarts.
 Window limits: Chrome does not make the window narrower than 500 pixels,
 visible or headless (checked with Chrome 159 on macOS; other systems may
 differ). A smaller `--width` gives a 500 pixel window.
+
+The page of a tab behind another tab keeps its size until the tab is in front.
+`resize` does not change which tab is in front: it prints a line that starts
+with `warning: ` on stderr, also with `--quiet`, and the exit status stays 0.
+Bring the tab to the front with `web-view tab switch`.
 
 For a narrower page, or to leave the window alone, pass
 `--viewport <width>x<height>` to the command that reads or acts on the page:

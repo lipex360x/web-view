@@ -400,6 +400,7 @@ def fake_cdp(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
         "download_result": {"status": 200, "bytes": 1024},
         "connect_raises": None,
         "ready": True,
+        "page_has_window_size": True,
     }
     for verb in _INTERACTION_VERBS:
         state[f"{verb}_calls"] = []
@@ -420,6 +421,11 @@ def fake_cdp(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
     monkeypatch.setattr(cdp_module, "switch_to_tab", _make_switch_to_tab(state))
     monkeypatch.setattr(cdp_module, "evaluate", _make_evaluate(state), raising=False)
     monkeypatch.setattr("web_view.cli._eval.evaluate_data", _make_evaluate(state))
+    monkeypatch.setattr(
+        "web_view.cli._resize.page_has_window_size",
+        lambda _page: state["page_has_window_size"],
+        raising=False,
+    )
     monkeypatch.setattr(
         cdp_module, "download_resource", _make_download_resource(state), raising=False
     )
