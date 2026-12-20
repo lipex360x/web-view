@@ -9,6 +9,17 @@ All notable changes to this project will be documented in this file. The format 
 - Consolidate project instructions for coding agents in `AGENTS.md`.
 - Document the release policy and reconstruct historical release notes.
 
+## [0.25.8] - 2026-12-20
+
+### Fixed
+
+- `download` and `cdp.download_resource` write nothing when the status of the answer
+  is not from 200 to 299. A file that exists keeps its content, and no file or
+  directory is created. They replaced the file with the body of the error answer.
+  The command prints `bytes: 0`, with the same error line and exit status 1 as
+  before, and the function returns 0 bytes.
+- `download -h`, the README and the bundled skill say it.
+
 ## [0.25.7] - 2026-12-20
 
 ### Fixed
