@@ -49,7 +49,7 @@ Errors:
   A refusal of the browser is one line: `error: ` and its message.
   `wait`, `state`, `perf` and `console` put their own words before the message.
   A path in an option that cannot be read or written is one line, with the
-  option, the path and the reason, and no file is left:
+  option, the path and the reason, and no capture or part of a file is left:
     error: cannot write --out '<path>': <reason>
   Every command that takes `--port` refuses 0, the port of an instance whose
   port is not known, and any other number that is not from 1 to 65535.

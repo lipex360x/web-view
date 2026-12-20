@@ -388,6 +388,13 @@ def test_documents_give_no_call_log_to_a_refusal_of_the_browser(capsys: Any) -> 
         )
 
 
+def test_documents_say_that_a_refused_path_leaves_no_part_of_a_file(capsys: Any) -> None:
+    for text in (_help(capsys), _readme(), _skill()):
+        flat = " ".join(text.split())
+        assert "no file is left" not in flat
+        assert "no capture or part of a file is left" in flat
+
+
 def test_documents_say_what_a_path_that_cannot_be_used_prints(capsys: Any) -> None:
     upload = " ".join(_help(capsys, "do", "upload").split())
     assert "error: cannot read --file '<path>': [Errno 2] No such file or directory" in upload

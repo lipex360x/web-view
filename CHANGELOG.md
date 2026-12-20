@@ -9,6 +9,14 @@ All notable changes to this project will be documented in this file. The format 
 - Consolidate project instructions for coding agents in `AGENTS.md`.
 - Document the release policy and reconstruct historical release notes.
 
+## [0.25.9] - 2026-12-20
+
+### Fixed
+
+- `web-view -h` says that a path that cannot be written leaves no capture and no
+  part of a file. It said that no file is left, but a file that was there before
+  and cannot be written stays, with its content. No command changes its behavior.
+
 ## [0.25.8] - 2026-12-20
 
 ### Fixed
