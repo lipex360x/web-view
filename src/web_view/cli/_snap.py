@@ -137,6 +137,16 @@ Limit of the tree:
   `visibility: hidden` is on the screen and not in the tree;
   `snap --image` shows it.
 
+Text of the fields:
+  A snapshot holds the text of the fields, except passwords: a filled
+  password field has the value `(hidden)`, and an empty one has no value. A
+  password field is an `input` with the type `password`, or with
+  `autocomplete` equal to `current-password` or `new-password`. No option
+  shows the password. The PNG of --image is a picture of the page: it has
+  the password when the page shows it. When the passwords of a page cannot
+  be hidden, no tree is printed or saved, and the command exits 1:
+    error: cannot hide the passwords of this page, so the snapshot is not shown
+
 Iframe recursion:
   By default the ARIA YAML inlines the tree of every same-origin child
   frame under its `- iframe` node, labelled with the frame URL. Cross-origin

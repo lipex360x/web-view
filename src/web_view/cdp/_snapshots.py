@@ -16,6 +16,7 @@ from urllib.parse import urlsplit
 
 from playwright.sync_api import Error as PlaywrightError
 
+from ._passwords import without_passwords
 from ._shared import locator_by_role, same_origin, write_whole
 
 CROSS_ORIGIN_NOTE = "- iframe (cross-origin, not captured)"
@@ -59,8 +60,13 @@ def aria_snapshot(
     `about:srcdoc` and `about:blank` frames count as their parent's origin. A
     frame that Playwright cannot read is marked
     `- iframe "<url>" (could not be read, not captured)` and the rest is kept.
+
+    The tree holds the text of the fields, except passwords: a filled password
+    field has the value `(hidden)`, and an empty one has no value. A password
+    field is an `input` with the type `password`, or with `autocomplete` equal
+    to `current-password` or `new-password`.
     """
-    text = cast(str, page.aria_snapshot())
+    text = without_passwords(page, lambda: cast(str, page.aria_snapshot()))
     if include_frames:
         text = _inline_child_frames(page, text, getattr(page, "url", ""))
     if destination is not None:
@@ -99,7 +105,11 @@ def _origin_url(frame_url: str, parent_url: str) -> str:
 
 def _frame_snapshot(frame: Any, origin_url: str) -> str:
     document_body = frame.locator("body, frameset").first
-    text = cast(str, document_body.aria_snapshot(timeout=FRAME_TIMEOUT_MS))
+    text = without_passwords(
+        frame,
+        lambda: cast(str, document_body.aria_snapshot(timeout=FRAME_TIMEOUT_MS)),
+        timeout_ms=FRAME_TIMEOUT_MS,
+    )
     return _inline_child_frames(frame, text, origin_url)
 
 

@@ -560,3 +560,11 @@ def test_documents_say_which_role_has_no_name_from_its_text(capsys: Any) -> None
         flat = " ".join(text.split())
         assert "Some roles, such as `alert`, take their name from an attribute" in flat
         assert "not from their text" in flat
+
+
+def test_documents_say_a_snapshot_holds_the_text_of_fields_except_passwords(capsys: Any) -> None:
+    for text in (_help(capsys, "snap"), _skill(), _readme()):
+        flat = " ".join(text.split())
+        assert "A snapshot holds the text of the fields, except passwords" in flat
+        assert "a filled password field has the value `(hidden)`" in flat
+        assert "`autocomplete` equal to `current-password` or `new-password`" in flat
