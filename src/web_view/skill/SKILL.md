@@ -16,7 +16,7 @@ For guided browsing, list existing instances first, then reuse a suitable visibl
 ## Local installation
 
 - Executable: `~/.local/bin/web-view` (the uv tool default). Examples below use `web-view`; use the absolute path if PATH does not resolve it.
-- This guide was checked against version **0.25.4**. Do not run help for every new conversation or every routine command. Consult `web-view <command> -h` (or `web-view do <verb> -h`) for an unfamiliar option, a syntax error, or a version mismatch. Use `web-view --version` when investigating compatibility.
+- This guide was checked against version **0.25.5**. Do not run help for every new conversation or every routine command. Consult `web-view <command> -h` (or `web-view do <verb> -h`) for an unfamiliar option, a syntax error, or a version mismatch. Use `web-view --version` when investigating compatibility.
 - Install the bundled skill with `web-view install skill` (Codex, global by default). Use `--agent claude`, `--scope local`, or `--target <parent-skills-directory>` when needed. Re-run with `--force` after upgrading to refresh an installed copy; existing files are backed up. Maintain this skill in the web-view repository at `src/web_view/skill/`; installed copies are snapshots.
 - CLI installation uses a uv tool environment. Python imports in another interpreter are not automatically available. Prefer the CLI for browser tasks; do not install dependencies just to reproduce CLI functionality.
 
@@ -67,7 +67,7 @@ web-view inspect --selector 'form' --fields --port 9333 --frame 0
 
 The command prints JSON for the first matching region; omit the category flags to include text, links and fields. Fields do not include values. Text and link URLs may contain sensitive information, so scope results carefully. The default selector is `body`; `--frame auto` selects the top frame. Use `snap` when accessible roles, names or states are needed.
 
-For an element that may be absent from the accessibility tree, use `web-view inspect --selector 'button' --visibility --limit 20` to examine bounded visibility evidence for matching elements. Results include short text excerpts, the `hidden` attribute, computed styles and relevant ancestor evidence. The `text` of an input, a textarea or a select is `null`, and text typed in one of them is never returned; the text of an element around them can hold the options of a select and the default text of a textarea. `rendered` describes a nonzero layout box and computed visibility, not every possible reason an element cannot be seen or clicked. Use the selected tab and frame, and scope output to avoid exposing unrelated content.
+For an element that may be absent from the accessibility tree, use `web-view inspect --selector 'button' --visibility --limit 20` to examine bounded visibility evidence for matching elements. Results include short text excerpts, the `hidden` attribute, computed styles and relevant ancestor evidence. The `text` of an input, a textarea or a select is `null`, and text typed in one of them is never returned; the text of an element around them can hold the options of a select, and the result does not say which one is selected. The text of a textarea is never printed, also inside a larger element. `rendered` describes a nonzero layout box and computed visibility, not every possible reason an element cannot be seen or clicked. Use the selected tab and frame, and scope output to avoid exposing unrelated content.
 
 Use `web-view snap --stdout` for an immediate accessibility tree without saving a file. Output is limited to 16000 characters by default; a truncation marker means the tree is incomplete and may not be valid YAML. Adjust with `--max-chars N` or explicitly request the complete tree with `--max-chars 0`. Use a saved snapshot when preserving evidence or inspecting a large tree selectively is more useful. `--stdout` cannot be combined with `--image`.
 
@@ -143,7 +143,7 @@ web-view download --url 'https://example.com/report.pdf' --out /tmp/report.pdf -
 web-view stop --port 9333
 ```
 
-- `resize` changes the OS window. Chrome does not go below a window width of 500 pixels, visible or headless; use `--viewport` for a narrower page (see Responsive checks). `resize --viewport` no longer exists.
+- `resize` changes the OS window. Chrome does not go below a window width of 500 pixels, visible or headless; use `--viewport` for a narrower page (see Responsive checks). The page of a tab behind another tab keeps its size until the tab is in front: `resize` then prints a line that starts with `warning: ` on stderr, also with `--quiet`, and exits with 0. Run the `web-view tab switch` command of that line before you read the page. `resize --viewport` no longer exists.
 - `tab new` opens `about:blank` by default; `tab close` requires `--tab`; `tab switch` brings the chosen tab to the front.
 - `download` reuses the browser context's cookies. It prints HTTP status and saved byte count; a non-2xx status is an error. Use it only for resources within the user's requested task.
 - `stop` terminates the chosen Chrome instance. Target an explicit port during cleanup to avoid stopping another task's browser. `stop --port 0` stops nothing: 0 is the port that `web-view list` shows for every instance of unknown port, and such an instance may belong to the user.

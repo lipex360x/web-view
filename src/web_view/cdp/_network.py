@@ -14,6 +14,14 @@ HTTP_ERROR_THRESHOLD = 400
 
 @dataclass
 class NetworkEntry:
+    """One request and its response.
+
+    `timing_ms` is the time from the start of the request to the end of the
+    response, in milliseconds, as the browser library gives it. It is set when
+    the request ends, and is `None` for a request that failed or did not end
+    before the recorder stopped.
+    """
+
     request_url: str
     method: str
     status: int | None = None
@@ -90,6 +98,12 @@ def _attach_response(entry: NetworkEntry, response: Any, *, capture_bodies: bool
     _decode_body(entry, body)
 
 
+def _attach_time(entry: NetworkEntry | None, request: Any) -> None:
+    response_end = request.timing["responseEnd"]
+    if entry is not None and response_end >= 0:
+        entry.timing_ms = response_end
+
+
 @contextlib.contextmanager
 def network_recorder(
     page: Any,
@@ -128,15 +142,20 @@ def network_recorder(
             return
         entry.error = request.failure or "request failed"
 
+    def on_request_finished(request: Any) -> None:
+        _attach_time(recorder._by_request.get(request), request)
+
     page.on("request", on_request)
     page.on("response", on_response)
     page.on("requestfailed", on_request_failed)
+    page.on("requestfinished", on_request_finished)
     try:
         yield recorder
     finally:
         page.remove_listener("request", on_request)
         page.remove_listener("response", on_response)
         page.remove_listener("requestfailed", on_request_failed)
+        page.remove_listener("requestfinished", on_request_finished)
 
 
 def _serialise_body(entry: NetworkEntry) -> Any:

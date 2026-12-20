@@ -80,15 +80,78 @@ def test_visibility_evidence_in_real_browser() -> None:
             browser.close()
 
 
-def test_text_around_a_form_has_defaults_and_options_but_not_typed_text(browser_page: Any) -> None:
-    from web_view.cli._inspect import _SCRIPT
+FORM = """<!doctype html>
+<div id="box"><h1>Edit note</h1>
+<form><label>Kind <select name="kind"><option>alpha</option><option selected>beta</option></select>
+</label><label>Note <textarea name="note">saved private note</textarea></label>
+<label>Name <input name="name" value="saved name"></label></form></div>
+<div id="closed" hidden><h2>Closed</h2> <a href="#next">Next
+<textarea>saved private note</textarea></a>
+<label>Note <textarea name="other">saved private note</textarea></label></div>
+<textarea id="alone" hidden>saved private note</textarea>
+<svg id="drawing"><foreignObject><p>Drawn</p><textarea>saved private note</textarea>
+</foreignObject></svg>
+<textarea id="holder"></textarea>
+<script>
+  const child = document.createElement("b");
+  child.id = "child";
+  child.textContent = "saved private note";
+  document.getElementById("holder").append(child);
+</script>
+"""
+KINDS = ["--text", "--links", "--fields", "--visibility"]
 
-    browser_page.set_content(
-        "<form><textarea>default</textarea><select><option>one</select><input value=set></form>"
-    )
-    browser_page.locator("textarea").fill("typed")
-    result = browser_page.evaluate(
-        _SCRIPT, {"selector": "form", "kinds": ["visibility", "text"], "limit": 1}
-    )
-    assert result["visibility"][0]["text"] == "defaultone"
-    assert result["text"].strip() == "one"
+
+@pytest.fixture
+def inspect(chrome_port: int, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> Any:
+    document = tmp_path / "form.html"
+    document.write_text(FORM, encoding="utf-8")
+    port = ["--port", str(chrome_port)]
+    assert main(["navigate", "--url", document.as_uri(), *port]) == 0
+
+    def run_inspect(selector: str, *kinds: str) -> str:
+        capsys.readouterr()
+        assert main(["inspect", "--selector", selector, *kinds, *port]) == 0
+        return capsys.readouterr().out
+
+    return run_inspect
+
+
+@pytest.mark.parametrize("kinds", [*([kind] for kind in KINDS), KINDS, []])
+@pytest.mark.parametrize(
+    "selector", ["#box", "#closed", "#closed a", "#alone", "#drawing", "#child", "textarea", "html"]
+)
+def test_no_option_prints_the_text_of_a_textarea(
+    inspect: Any, selector: str, kinds: list[str]
+) -> None:
+    output = inspect(selector, *kinds)
+    assert "private note" not in output
+    assert "saved name" not in output
+
+
+def test_text_around_a_textarea_keeps_the_rest(inspect: Any) -> None:
+    result = json.loads(inspect("#box", "--visibility", "--text"))
+    assert result["visibility"][0]["text"].split() == [
+        "Edit",
+        "note",
+        "Kind",
+        "alphabeta",
+        "Note",
+        "Name",
+    ]
+    assert result["text"] == "Edit note\nKind \nalpha\nbeta\n Note  Name "
+    closed = json.loads(inspect("#closed"))
+    assert closed["text"].split() == ["Closed", "Next", "Note"]
+    assert closed["links"][0]["text"] == "Next"
+    assert [field["label"] for field in closed["fields"]] == [None, "Note"]
+    drawing = json.loads(inspect("#drawing", "--visibility", "--text"))
+    assert drawing["visibility"][0]["text"] == drawing["text"].strip() == "Drawn"
+
+
+def test_text_typed_in_a_textarea_is_not_printed(inspect: Any, chrome_port: int) -> None:
+    fill = ["do", "fill", "--selector", "[name=note]", "--value", "typed text"]
+    assert main([*fill, "--port", str(chrome_port)]) == 0
+    output = inspect("#box", *KINDS)
+    assert "Edit note" in output
+    assert "typed text" not in output
+    assert "private note" not in output

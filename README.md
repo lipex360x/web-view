@@ -224,9 +224,11 @@ web-view inspect --selector 'form' --fields --frame 0
 Choose any combination of `--text`, `--links`, and `--fields`; omitting all three
 returns all categories. The default selector is `body`, and the first matching
 region is used. Links include their text and resolved URL. Fields include labels,
-identifiers, state, and file input restrictions, but never their values. The
-text of a region can hold the options of a select. Text and URLs can still
-contain sensitive information: scope and share the output carefully.
+identifiers, state, and file input restrictions, but never their values. The text
+of a textarea is never printed, also inside a larger element. The text of a region
+can hold the options of a select: they are the choices of the page, and the result
+does not say which one is selected. Text and URLs can still contain sensitive
+information: scope and share the output carefully.
 `--frame auto` selects the top frame; use a frame index or URL to inspect a child
 frame. Missing regions and invalid CSS selectors return an error.
 For accessible roles and names use `snap`, and for visual information use an image.
@@ -243,7 +245,7 @@ including text excerpts, the `hidden` attribute, computed `display`, `visibility
 and `opacity`, layout presence, and up to eight ancestors with relevant hiding
 evidence. The `text` of an input, a textarea or a select is `null`, and text typed
 in one of them is never returned. The text of an element around them can hold the
-options of a select and the default text of a textarea. Text may contain
+options of a select, and never the text of a textarea. Text may contain
 sensitive information. `rendered` means a nonzero layout box and non-hidden
 computed visibility; it does not account for opacity, clipping, overlays, or every
 reason an element might be impossible to see or click. The evidence is not a
@@ -552,7 +554,7 @@ By default the ARIA YAML recurses into same-origin iframes: each `- iframe` leaf
 
 To act on an element inside an iframe (SCORM / HTML5 courses, embedded players), every verb except `press` accepts `--frame`. Its grammar mirrors `--tab`: a 0-based index (`--frame 1`, where `0` is the top frame), a URL substring (`--frame index_lms`), or `auto` (the default). `auto` searches the top frame and then its child frames, and acts on the first one that holds the target element, so `web-view do click --role button --name "ENTER"` finds an in-frame button without you naming its frame. That frame can be cross-origin, so pass `--frame 0` to stay in the top frame; an iframe from another site may not be found. The search uses a non-waiting presence check, so it never multiplies `--timeout` across frames. `press` is excluded on purpose: keyboard input targets whatever has focus, not a frame.
 
-`web-view resize` resizes a running Chrome window at the OS level (Chrome physically grows or shrinks on the desktop) via CDP `Browser.setWindowBounds`. Chrome does not go below a window width of 500 pixels, visible or headless (checked with Chrome 159 on macOS), so use `--viewport` on the reading or acting command for a narrower page, as shown in [Responsive checks](#responsive-checks). `resize --viewport` was removed in 0.18.0. The initial size is controlled by `web-view start --window-size WxH` (default `1920x1080`).
+`web-view resize` resizes a running Chrome window at the OS level (Chrome physically grows or shrinks on the desktop) via CDP `Browser.setWindowBounds`. Chrome does not go below a window width of 500 pixels, visible or headless (checked with Chrome 159 on macOS), so use `--viewport` on the reading or acting command for a narrower page, as shown in [Responsive checks](#responsive-checks). The page of a tab behind another tab keeps its size until the tab is in front. `resize` does not change which tab is in front: it prints a line that starts with `warning: ` on stderr, also with `--quiet`, and exits with 0. Bring the tab to the front with `web-view tab switch`. `resize --viewport` was removed in 0.18.0. The initial size is controlled by `web-view start --window-size WxH` (default `1920x1080`).
 
 `web-view tab <verb>` manages the tab lifecycle as a thin pass-through to the library's `cdp.open_tab` / `cdp.close_tab` / `cdp.switch_to_tab` helpers. `tab new` opens a fresh tab (`about:blank` unless `--url` is given) and is the preferred form for new code over `navigate --new-tab` (which keeps working). `tab close` requires `--tab` on purpose: closing is destructive, so there is no implicit "first tab" default that could discard a logged-in session by accident. `tab switch` is non-destructive and therefore defaults to the first tab when `--tab` is omitted. Tab selection mirrors `navigate`: a 0-based index (negatives count from the end), a URL substring, or `unique:<substring>`.
 
@@ -751,7 +753,7 @@ for entry in recorder.filter(method="POST", status=200):
 cdp.dump_network(recorder, Path("./captures/network.json"))
 ```
 
-`NetworkRecorder` automatically parses JSON response bodies. `entry.response_json` is the parsed object; `entry.response_body` is the raw text/bytes fallback. `recorder.failed` returns entries that errored or returned 4xx/5xx.
+`NetworkRecorder` automatically parses JSON response bodies. `entry.response_json` is the parsed object; `entry.response_body` is the raw text/bytes fallback. `recorder.failed` returns entries that errored or returned 4xx/5xx. `entry.timing_ms` is the time from the start of the request to the end of the response, in milliseconds; it is `None` for a request that failed or did not end before the recorder stopped.
 
 <div align="right"><a href="#contents">↑ Back to top</a></div>
 

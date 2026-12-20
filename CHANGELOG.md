@@ -9,6 +9,23 @@ All notable changes to this project will be documented in this file. The format 
 - Consolidate project instructions for coding agents in `AGENTS.md`.
 - Document the release policy and reconstruct historical release notes.
 
+## [0.25.5] - 2026-12-20
+
+### Fixed
+
+- `inspect` never prints the text of a textarea. With `--visibility`, the text of
+  an element around a textarea had its default text. For an element that is not
+  displayed, and for an SVG, `--text`, `--links` and the labels of `--fields` had it
+  too. The options of a select stay in the text.
+- `resize` prints a line that starts with `warning: ` on stderr when the page of
+  the tab kept its size, because the tab is behind another one. The line gives the
+  `web-view tab switch` command that brings the tab to the front. The exit status
+  stays 0, and `--quiet` does not hide the line.
+- `NetworkEntry.timing_ms` has the time from the start of the request to the end of
+  the response, in milliseconds. It was `None` for every entry. It stays `None` for
+  a request that failed or did not end.
+- The docstring of the `web_view` package shows an example that runs.
+
 ## [0.25.4] - 2026-12-19
 
 ### Fixed

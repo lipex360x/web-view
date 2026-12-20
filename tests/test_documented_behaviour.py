@@ -4,18 +4,21 @@ from __future__ import annotations
 
 import argparse
 import ast
+import builtins
 import json
 import re
 import tomllib
 from hashlib import sha256
-from importlib import metadata
+from importlib import import_module, metadata
 from importlib.resources import files
 from pathlib import Path
 from pkgutil import iter_modules
+from textwrap import dedent
 from typing import Any
 
 import pytest
 
+import web_view
 from web_view import cdp
 from web_view.cli import _build_parser, main
 from web_view.cli._issue._check import find_problems
@@ -454,4 +457,67 @@ def test_documents_say_which_form_text_inspect_can_print(capsys: Any) -> None:
         assert "values are excluded" not in flat
         assert "select values" not in flat
         assert "can hold the options of a select" in flat
-        assert "the default text of a textarea" in flat
+
+
+def _examples(docstring: str) -> list[ast.Module]:
+    blocks = re.findall(r"(?:^ {4}.*\n|^\n(?= {4}))+", docstring, flags=re.MULTILINE)
+    return [ast.parse(dedent(block)) for block in blocks]
+
+
+def _imported_names(example: ast.Module) -> dict[str, Any]:
+    names: dict[str, Any] = {}
+    for node in ast.walk(example):
+        if isinstance(node, ast.ImportFrom):
+            module = import_module(str(node.module))
+            names |= {
+                alias.asname or alias.name: getattr(module, alias.name) for alias in node.names
+            }
+        if isinstance(node, ast.Import):
+            names |= {alias.asname or alias.name: import_module(alias.name) for alias in node.names}
+    return names
+
+
+def _undefined_names(example: ast.Module) -> list[str]:
+    imported = _imported_names(example)
+    names = [node for node in ast.walk(example) if isinstance(node, ast.Name)]
+    known = {*imported, *dir(builtins)}
+    known |= {name.id for name in names if isinstance(name.ctx, ast.Store)}
+    missing = [name.id for name in names if name.id not in known]
+    for node in ast.walk(example):
+        if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name):
+            owner = imported.get(node.value.id)
+            if owner is not None and not hasattr(owner, node.attr):
+                missing.append(ast.unparse(node))
+    return missing
+
+
+def test_every_name_in_the_examples_of_the_package_exists() -> None:
+    examples = _examples(web_view.__doc__ or "")
+    assert examples
+    for example in examples:
+        assert _undefined_names(example) == []
+
+
+def test_the_check_of_the_examples_finds_a_name_that_does_not_exist() -> None:
+    (example,) = _examples("    import web_view as cdp\n    cdp.click(page, 'button', 'Submit')\n")
+    assert _undefined_names(example) == ["page", "cdp.click"]
+
+
+def test_documents_say_that_inspect_leaves_out_the_text_of_a_textarea(capsys: Any) -> None:
+    for text in (_help(capsys, "inspect"), _readme(), _skill()):
+        flat = " ".join(text.split())
+        assert "default text of a textarea" not in flat
+        assert "The text of a textarea is never printed, also inside a larger element" in flat
+        assert "does not say which one is selected" in flat
+
+
+def test_documents_say_that_a_tab_behind_another_keeps_its_page_size(capsys: Any) -> None:
+    for text in (_help(capsys, "resize"), _readme(), _skill()):
+        flat = " ".join(text.split())
+        assert "keeps its size until the tab is in front" in flat
+        assert "`web-view tab switch`" in flat
+        assert "also with `--quiet`" in flat
+
+
+def test_readme_says_what_the_time_of_a_request_is() -> None:
+    assert "`entry.timing_ms`" in _readme()

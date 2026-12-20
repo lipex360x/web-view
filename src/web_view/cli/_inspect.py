@@ -20,6 +20,22 @@ _SCRIPT = r"""({selector, kinds, limit}) => {
     const collect = css => [
         ...(root.matches(css) ? [root] : []), ...root.querySelectorAll(css)
     ];
+    const own_text = element => {
+        const nodes = document.createTreeWalker(
+            element, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_CDATA_SECTION
+        );
+        let text = '';
+        while (nodes.nextNode()) {
+            if (!nodes.currentNode.parentElement?.closest('textarea')) {
+                text += nodes.currentNode.data;
+            }
+        }
+        return text;
+    };
+    const read_text = element => {
+        const shown = element.innerText ?? element.textContent;
+        return shown === element.textContent ? own_text(element) : shown;
+    };
     const result = {};
     if (kinds.includes('visibility')) {
         const matches = [...document.querySelectorAll(selector)];
@@ -50,7 +66,7 @@ _SCRIPT = r"""({selector, kinds, limit}) => {
             return {
                 tag: element.localName, id: element.id || null,
                 text: element.matches('input, textarea, select') ? null :
-                    (element.textContent ?? '').trim().slice(0, 120),
+                    own_text(element).trim().slice(0, 120),
                 hidden_attribute: element.hasAttribute('hidden'),
                 display: style.display, visibility: style.visibility, opacity: style.opacity,
                 rendered: bounds.width > 0 && bounds.height > 0 &&
@@ -59,9 +75,9 @@ _SCRIPT = r"""({selector, kinds, limit}) => {
             };
         });
     }
-    if (kinds.includes('text')) result.text = root.innerText ?? root.textContent ?? '';
+    if (kinds.includes('text')) result.text = read_text(root);
     if (kinds.includes('links')) result.links = collect('a[href]').map(link => ({
-        text: (link.innerText ?? link.textContent ?? '').trim(), href: link.href
+        text: read_text(link).trim(), href: link.href
     }));
     if (kinds.includes('fields')) result.fields =
       collect('input, select, textarea, button').map(field => ({
@@ -69,7 +85,7 @@ _SCRIPT = r"""({selector, kinds, limit}) => {
         type: field.getAttribute('type'),
         name: field.getAttribute('name'),
         id: field.id || null,
-        label: Array.from(field.labels ?? [], label => label.innerText.trim()).join(' ') ||
+        label: Array.from(field.labels ?? [], label => read_text(label).trim()).join(' ') ||
             field.getAttribute('aria-label') || null,
         placeholder: field.getAttribute('placeholder'),
         required: field.required || false,
@@ -119,8 +135,10 @@ def register(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) ->
         help="inspect text, links, and fields in a selected DOM region as JSON",
         description=(
             "Read a DOM region without creating a snapshot. The fields have no values, and "
-            "text typed in a field is never printed. The text of a region can hold the "
-            "options of a select and, with --visibility, the default text of a textarea."
+            "text typed in a field is never printed. The text of a textarea is never printed, "
+            "also inside a larger element. The text of a region can hold the options of a "
+            "select: they are the choices of the page, and the result does not say which one "
+            "is selected."
         ),
     )
     parser.add_argument(
