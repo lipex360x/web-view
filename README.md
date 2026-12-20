@@ -573,7 +573,7 @@ For example, `inspect.js` can contain `argument => document.querySelector(argume
 The argument must be valid JSON; invalid input stops before connecting. For the
 library, use `cdp.evaluate(page, expression, argument)`.
 
-`web-view download` fetches a URL through the browser context with `context.request.get`, so the logged-in session's cookies travel with the request and a resource behind a login is reachable without re-authenticating. It saves the body to `--out` and prints the HTTP status and saved byte count; a non-2xx status prints an error to stderr and exits 1. Pair it with `eval` to first discover a media URL, then pull it: `web-view eval --js "document.querySelector('video').currentSrc" | tr -d '"' | xargs -I{} web-view download --url {} --out clip.mp4`.
+`web-view download` fetches a URL through the browser context with `context.request.get`, so the logged-in session's cookies travel with the request and a resource behind a login is reachable without re-authenticating. It saves the body to `--out` and prints the HTTP status and saved byte count. A file that exists is replaced. A status that is not from 200 to 299 writes nothing: a file that exists keeps its content, and no file or directory is created. It prints the status and `bytes: 0`, with an error on stderr, and exits 1. Pair it with `eval` to first discover a media URL, then pull it: `web-view eval --js "document.querySelector('video').currentSrc" | tr -d '"' | xargs -I{} web-view download --url {} --out clip.mp4`.
 
 `web-view issue` prepares an issue about `web-view` itself. `issue guide` prints the instructions: the search for an existing issue, the evidence, the sections, the rules for the content and the `gh` command that opens it. `--skeleton` prints only an empty body:
 
@@ -678,6 +678,7 @@ cdp.upload(page, "button", "Choose File", ["/path/to/file.pdf"])
 # fetch a resource through the browser context (reuses the session cookies)
 report = cdp.download_resource(context, "https://host/report.pdf", Path("./report.pdf"))
 # {"status": 200, "bytes": 51234}
+# a status that is not from 200 to 299 writes nothing: {"status": 404, "bytes": 0}
 
 # inspect the status and bytes before deciding whether to save them
 status, body = cdp.fetch_resource(context, "https://host/report.pdf")

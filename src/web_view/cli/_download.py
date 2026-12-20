@@ -4,17 +4,13 @@ from __future__ import annotations
 
 import argparse
 import sys
-from http import HTTPStatus
 
 from .. import cdp
+from ..cdp._files import is_success
 from ._paths import resolve_path, using_path
 from ._shared import resolve_single_port
 
 _UNUSABLE = "cannot write --out"
-
-
-def _is_success(status: int) -> bool:
-    return HTTPStatus.OK <= status < HTTPStatus.MULTIPLE_CHOICES
 
 
 def handle(arguments: argparse.Namespace) -> int:
@@ -26,7 +22,7 @@ def handle(arguments: argparse.Namespace) -> int:
         result = cdp.download_resource(context, arguments.source_url, destination)
     print(f"status: {result['status']}")
     print(f"bytes: {result['bytes']}")
-    if not _is_success(result["status"]):
+    if not is_success(result["status"]):
         print(f"error: download failed with HTTP status {result['status']}", file=sys.stderr)
         return 1
     return 0
@@ -39,9 +35,15 @@ Examples:
 
 The request goes through the browser context, so the logged-in session's
 cookies are reused and a resource behind a login is reachable. The HTTP
-status and saved byte count are printed to stdout; a non-2xx status prints
-an error to stderr and exits 1. A file that cannot be written prints one line,
-leaves no part of the file, and exits 1:
+status and saved byte count are printed to stdout. A file that exists is
+replaced.
+
+A status that is not from 200 to 299 writes nothing: a file that exists keeps
+its content, and no file or directory is created. It prints the status and
+`bytes: 0` to stdout, an error to stderr, and exits 1.
+
+A file that cannot be written prints one line, leaves no part of the file, and
+exits 1:
   error: cannot write --out '<path>': <reason>
 """
 
@@ -63,7 +65,7 @@ def register(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) ->
         "--out",
         dest="output_path",
         required=True,
-        help="path to save the downloaded resource",
+        help="path to save the downloaded resource; a file that exists is replaced",
     )
     parser.add_argument(
         "--port",

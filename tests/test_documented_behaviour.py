@@ -403,6 +403,13 @@ def test_documents_say_what_a_path_that_cannot_be_used_prints(capsys: Any) -> No
     assert "--target '<path>': " in " ".join(_help(capsys, "install", "skill").split())
 
 
+def test_documents_say_an_error_answer_to_a_download_writes_nothing(capsys: Any) -> None:
+    for text in (_help(capsys, "download"), _readme(), _skill()):
+        words = " ".join(text.split())
+        assert "`bytes: 0`" in words
+        assert "writes nothing: a file that exists keeps its content" in words
+
+
 def test_cdp_docstring_says_what_the_snapshot_functions_return() -> None:
     text = " ".join((cdp.__doc__ or "").split())
     assert "All snapshot/screenshot functions" not in text

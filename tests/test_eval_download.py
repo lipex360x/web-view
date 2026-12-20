@@ -70,11 +70,25 @@ def test_download_resource_writes_body_and_reports(tmp_path: Path) -> None:
     assert result == {"status": 200, "bytes": len(b"video-bytes")}
 
 
-def test_download_resource_reports_non_2xx_status(tmp_path: Path) -> None:
-    context = _fake_context(404, b"not found", [])
-    result = cdp.download_resource(context, "https://host/missing", tmp_path / "x")
-    assert result["status"] == 404
-    assert (tmp_path / "x").read_bytes() == b"not found"
+@pytest.mark.parametrize("status", [199, 300, 404, 500])
+def test_download_resource_writes_nothing_for_an_error_answer(status: int, tmp_path: Path) -> None:
+    existing = tmp_path / "report.pdf"
+    existing.write_bytes(b"good file")
+    context = _fake_context(status, b"error page", [])
+    for destination in (existing, tmp_path / "nested" / "new.pdf"):
+        result = cdp.download_resource(context, "https://host/missing", destination)
+        assert result == {"status": status, "bytes": 0}
+    assert list(tmp_path.iterdir()) == [existing]
+    assert existing.read_bytes() == b"good file"
+
+
+@pytest.mark.parametrize("status", [200, 299])
+def test_download_resource_replaces_the_file_for_a_good_answer(status: int, tmp_path: Path) -> None:
+    existing = tmp_path / "report.pdf"
+    existing.write_bytes(b"the longer text of the old file")
+    result = cdp.download_resource(_fake_context(status, b"new", []), "https://host/", existing)
+    assert result == {"status": status, "bytes": 3}
+    assert existing.read_bytes() == b"new"
 
 
 def test_evaluate_and_download_resource_exported() -> None:

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from http import HTTPStatus
 from pathlib import Path
 from typing import Any
 
@@ -58,16 +59,24 @@ def fetch_resource(context: Any, source_url: str) -> tuple[int, bytes]:
     return response.status, response.body()
 
 
+def is_success(status: int) -> bool:
+    """Return True for a status from 200 to 299."""
+    return HTTPStatus.OK <= status < HTTPStatus.MULTIPLE_CHOICES
+
+
 def download_resource(context: Any, source_url: str, destination: Path) -> dict[str, Any]:
     """Fetch `source_url` through the browser context and save it to `destination`.
 
     Uses `context.request.get`, so the browser's auth cookies are reused and a
     resource behind a login is reachable without re-authenticating. Writes the
-    response body to `destination` and returns `{"status", "bytes"}`. The caller
-    decides what a non-2xx status means. When only a part can be written, the
-    file is removed.
+    response body to `destination` and returns `{"status", "bytes"}`. A status
+    that is not from 200 to 299 writes nothing and creates no directory, and
+    `bytes` is 0: a file that exists keeps its content. When only a part can be
+    written, the file is removed.
     """
     status, body = fetch_resource(context, source_url)
+    if not is_success(status):
+        return {"status": status, "bytes": 0}
     destination.parent.mkdir(parents=True, exist_ok=True)
     write_whole(destination, body)
     return {"status": status, "bytes": len(body)}
