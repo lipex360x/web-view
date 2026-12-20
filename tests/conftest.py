@@ -51,13 +51,24 @@ class FakeInstance:
 
 
 class FakeLocator:
-    def __init__(self, selector: str, *, match_count: int = 0) -> None:
+    def __init__(self, selector: str, *, match_count: int = 0, aria_text: str = "") -> None:
         self.selector = selector
+        self.aria_text = aria_text
         self.match_count = match_count
         self.actions: list[tuple[str, Any]] = []
 
+    @property
+    def first(self) -> FakeLocator:
+        return self
+
     def count(self) -> int:
         return self.match_count
+
+    def wait_for(self, **arguments: Any) -> None:
+        self.actions.append(("wait_for", arguments))
+
+    def aria_snapshot(self, **_: Any) -> str:
+        return self.aria_text
 
     def click(self, **arguments: Any) -> None:
         self.actions.append(("click", arguments))
@@ -85,6 +96,11 @@ class FakeLocator:
 
     def drag_to(self, target: Any, **arguments: Any) -> None:
         self.actions.append(("drag_to", {"target": target, **arguments}))
+
+
+def make_fake_session() -> SimpleNamespace:
+    """A CDP session of a browser that reports no JavaScript world."""
+    return SimpleNamespace(on=lambda *_: None, send=lambda *_: {"result": {}}, detach=lambda: None)
 
 
 def make_fake_page(
@@ -130,6 +146,7 @@ def make_fake_page(
         bring_to_front=bring_to_front,
         bring_to_front_calls=bring_to_front_calls,
         aria_snapshot=lambda: aria_text,
+        context=SimpleNamespace(new_cdp_session=lambda _: make_fake_session()),
         child_frames=child_frames or [],
         frames=frames if frames is not None else [],
     )
@@ -142,10 +159,10 @@ def make_fake_frame(
     child_frames: list[SimpleNamespace] | None = None,
 ) -> SimpleNamespace:
     """Mirror Playwright's `Frame`, which has no `aria_snapshot` of its own."""
-    body = SimpleNamespace(aria_snapshot=lambda **_: aria_text)
     return SimpleNamespace(
         url=frame_url,
-        locator=lambda selector: SimpleNamespace(first=body),
+        locator=lambda selector: FakeLocator(selector, aria_text=aria_text),
+        context=SimpleNamespace(new_cdp_session=lambda _: make_fake_session()),
         child_frames=child_frames or [],
     )
 

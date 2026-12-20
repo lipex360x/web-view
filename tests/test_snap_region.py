@@ -298,10 +298,7 @@ def test_screenshot_passes_clip_only_when_given(tmp_path: Path) -> None:
 
 def test_dual_snapshot_forwards_clip(tmp_path: Path) -> None:
     calls: list[dict[str, Any]] = []
-    page = SimpleNamespace(
-        screenshot=lambda **options: calls.append(options),
-        aria_snapshot=lambda: "- button",
-        child_frames=[],
-    )
+    page = make_fake_page(aria_text="- button")
+    page.screenshot = lambda **options: calls.append(options)
     cdp.dual_snapshot(page, "panel", dest_dir=tmp_path, clip=PANEL)
     assert calls[0]["clip"] == PANEL

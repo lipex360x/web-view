@@ -35,6 +35,7 @@ PACKAGE LAYOUT
   _files        capture_download, download_resource, fetch_resource, upload
   _state        cookies, localStorage/sessionStorage, clipboard
   _snapshots    screenshot, ARIA snapshot, dual_snapshot, inspect_element
+  _passwords    keep the text of password fields out of a snapshot
   _regions      page_metrics, element_boxes (clip boxes for screenshots)
   _console      console.* event capture
   _network      request/response capture, dump to JSON

@@ -9,6 +9,20 @@ All notable changes to this project will be documented in this file. The format 
 - Consolidate project instructions for coding agents in `AGENTS.md`.
 - Document the release policy and reconstruct historical release notes.
 
+## [0.25.7] - 2026-12-20
+
+### Fixed
+
+- `snap` and `cdp.aria_snapshot` no longer give the password typed in a field. A
+  filled password field has the value `(hidden)`, also in a frame and in the name
+  of an element around the field, such as a table row. An empty one has no value,
+  as before. A password field is an `input` with the type `password`, or with
+  `autocomplete` equal to `current-password` or `new-password`. The text of the
+  other fields stays. When the passwords of a page cannot be hidden, the snapshot
+  ends with an error and no tree.
+- `snap -h`, the README and the bundled skill say that a snapshot holds the text of
+  the fields, except passwords.
+
 ## [0.25.6] - 2026-12-20
 
 ### Fixed

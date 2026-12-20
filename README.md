@@ -135,6 +135,8 @@ web-view snap homepage --url-contains example.com --destination-dir ./captures
 
 By default this writes only `captures/01-homepage.aria.yaml` and prints its absolute path. The YAML exposes the accessibility tree for finding elements by `role` and accessible `name`. Use it first for navigation and forms without image analysis. An element with `visibility: visible` inside a parent with `visibility: hidden` is on the screen and not in the tree; `snap --image` shows it.
 
+A snapshot holds the text of the fields, except passwords: a filled password field has the value `(hidden)`, and an empty one has no value. A password field is an `input` with the type `password`, or with `autocomplete` equal to `current-password` or `new-password`. No option shows the password. The image of `--image` is a picture of the page, so it has the password when the page shows it. When the passwords of a page cannot be hidden, `snap` prints `error: cannot hide the passwords of this page, so the snapshot is not shown`, saves no tree and exits 1.
+
 Add `--image` for layout checks, visual content, or a screenshot requested by the user. This writes PNG and YAML with the same numeric prefix and prints PNG first, YAML second:
 
 ```bash
@@ -720,6 +722,7 @@ cdp.dual_snapshot(page, "panel", dest_dir=Path("./captures"), clip=boxes[0])
 yaml_text = cdp.aria_snapshot(page, destination=Path("./captures/page.aria.yaml"))
 # same-origin iframes are inlined by default; pass include_frames=False to opt out
 top_only = cdp.aria_snapshot(page, include_frames=False)
+# the text of the fields is in the tree, except passwords: a filled one is `(hidden)`
 
 # run JS in a page or a frame and get the deserialised result
 sources = cdp.evaluate(page, "[...document.querySelectorAll('video')].map(v => v.currentSrc)")
