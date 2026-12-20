@@ -42,7 +42,7 @@ def handle(arguments: argparse.Namespace) -> int:
 
 EPILOG = """\
 Examples:
-  web-view do upload --role button --name "Choose file" --file ./report.pdf
+  web-view do upload --role button --name "Choose File" --file ./report.pdf
   web-view do upload --selector "input[type=file]" --file ./avatar.png
   web-view do upload --role button --name "Attach" --file ./a.pdf --frame 1
 

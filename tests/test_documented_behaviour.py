@@ -521,3 +521,42 @@ def test_documents_say_that_a_tab_behind_another_keeps_its_page_size(capsys: Any
 
 def test_readme_says_what_the_time_of_a_request_is() -> None:
     assert "`entry.timing_ms`" in _readme()
+
+
+_PLAIN_ELEMENTS = {"alert": '<div role="alert">{}</div>', "button": "<button>{}</button>"}
+
+
+def _role_targets(text: str) -> list[tuple[str, str]]:
+    """Return the role and the name of each example that captures an element by its role."""
+    typed = re.findall(r"""web-view snap .*--role (\w+) --name (?:'([^']+)'|(\w+))""", text)
+    called = re.findall(r"""cdp\.element_boxes\(page, \("(\w+)", "([^"]+)"\)\)""", text)
+    return [(role, quoted or bare) for role, quoted, bare in typed] + called
+
+
+def test_role_examples_of_a_capture_find_an_element_with_that_text(
+    browser_page: Any, capsys: Any
+) -> None:
+    with pytest.raises(SystemExit):
+        main(["snap", "--help"])
+    for text in (capsys.readouterr().out, _readme()):
+        targets = _role_targets(text)
+        assert targets
+        for role, name in targets:
+            browser_page.set_content(_PLAIN_ELEMENTS[role].format(name))
+            assert len(cdp.element_boxes(browser_page, (role, name))) == 1, (role, name)
+
+
+def test_upload_examples_find_a_file_input_with_no_label(browser_page: Any, capsys: Any) -> None:
+    browser_page.set_content('<input type="file">')
+    helped = re.findall(r'--name "(Choose [^"]+)"', _help(capsys, "do", "upload"))
+    called = re.findall(r'cdp\.upload\(page, "button", "([^"]+)"', _readme())
+    assert (len(helped), len(called)) == (1, 1)
+    for name in helped + called:
+        assert browser_page.get_by_role("button", name=name, exact=True).count() == 1, name
+
+
+def test_documents_say_which_role_has_no_name_from_its_text(capsys: Any) -> None:
+    for text in (_help(capsys, "snap"), _skill(), _readme()):
+        flat = " ".join(text.split())
+        assert "Some roles, such as `alert`, take their name from an attribute" in flat
+        assert "not from their text" in flat

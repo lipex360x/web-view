@@ -127,7 +127,7 @@ Examples:
   web-view snap --port 9333                  # explicit port
   web-view snap panel --image --selector '#panel' --padding 16
   web-view snap notice --image --selector h2 --selector '[role=alert]'
-  web-view snap alert --image --role alert --name 'Something needs attention.'
+  web-view snap save --image --role button --name Save
   web-view snap top --image --region height=50%
   web-view snap row --image --selector '#panel' --region x=0,width=100%
   web-view snap phone --image --viewport 360x740  # page 360 pixels wide
@@ -154,7 +154,9 @@ Element and region capture (needs --image):
   visible when its width and height are above 0 and its computed
   `visibility` is `visible`; `opacity: 0` still counts. A target with no
   visible match exits 1 without writing files. So does a selector that is not
-  valid CSS, with the same error line as `web-view inspect`.
+  valid CSS, with the same error line as `web-view inspect`. Some roles, such
+  as `alert`, take their name from an attribute such as `aria-label` and not
+  from their text: use a selector for an element that has no such attribute.
   --region x=..,y=..,width=..,height=.. reads the viewport (window) size:
   values are CSS pixels or a percentage of the viewport width (x, width) or
   height (y, height), measured from the visible top-left corner. Omitted

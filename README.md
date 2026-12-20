@@ -155,7 +155,7 @@ web-view snap top --image --region height=50%                        # top half 
 web-view snap row --image --selector '#panel' --region x=0,width=100%  # panel band, full width
 ```
 
-`--region` keys are `x`, `y`, `width`, `height`, in CSS pixels or a percentage of the current viewport, measured from the visible top-left corner. Omitted keys stay loose: they follow the targets, or reach the viewport edge without targets. The clip is clamped to the document. A match counts as visible when its width and height are above 0 and its computed `visibility` is `visible`; `opacity: 0` still counts. A target with no visible match exits 1 without writing files.
+`--region` keys are `x`, `y`, `width`, `height`, in CSS pixels or a percentage of the current viewport, measured from the visible top-left corner. Omitted keys stay loose: they follow the targets, or reach the viewport edge without targets. The clip is clamped to the document. A match counts as visible when its width and height are above 0 and its computed `visibility` is `visible`; `opacity: 0` still counts. A target with no visible match exits 1 without writing files. Some roles, such as `alert`, take their name from an attribute such as `aria-label` and not from their text: use `--selector '[role=alert]'` for an element that has no such attribute.
 
 To capture the page at another size, such as a phone width, add `--viewport`. See [Responsive checks](#responsive-checks):
 
@@ -671,7 +671,7 @@ saved = cdp.capture_download(
     timeout_s=30,
 )
 
-cdp.upload(page, "button", "Choose file", ["/path/to/file.pdf"])
+cdp.upload(page, "button", "Choose File", ["/path/to/file.pdf"])
 
 # fetch a resource through the browser context (reuses the session cookies)
 report = cdp.download_resource(context, "https://host/report.pdf", Path("./report.pdf"))
@@ -713,7 +713,7 @@ png_path, aria_path = cdp.dual_snapshot(page, "checkout", dest_dir=Path("./captu
 cdp.screenshot(page, Path("./captures/full.png"), full_page=True)
 
 # clip to elements: document-relative boxes of the visible matches, measured without scrolling
-boxes = cdp.element_boxes(page, "#panel") + cdp.element_boxes(page, ("alert", "Saved"))
+boxes = cdp.element_boxes(page, "#panel") + cdp.element_boxes(page, ("button", "Save"))
 metrics = cdp.page_metrics(page)   # viewport_width/height, scroll_x/y, document_width/height
 cdp.screenshot(page, Path("./captures/panel.png"), clip=boxes[0])
 cdp.dual_snapshot(page, "panel", dest_dir=Path("./captures"), clip=boxes[0])
