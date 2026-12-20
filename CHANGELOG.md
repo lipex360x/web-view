@@ -9,6 +9,16 @@ All notable changes to this project will be documented in this file. The format 
 - Consolidate project instructions for coding agents in `AGENTS.md`.
 - Document the release policy and reconstruct historical release notes.
 
+## [0.25.6] - 2026-12-20
+
+### Fixed
+
+- The examples of `snap -h`, `do upload -h` and the README name elements that
+  exist. `--role alert --name '<text>'` finds no alert by its text, and the name of
+  a file input with no label is `Choose File`, not `Choose file`.
+- `snap -h`, the README and the bundled skill say that some roles, such as `alert`,
+  take their name from an attribute such as `aria-label` and not from their text.
+
 ## [0.25.5] - 2026-12-20
 
 ### Fixed
